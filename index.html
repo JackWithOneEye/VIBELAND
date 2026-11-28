@@ -352,6 +352,30 @@
       font-weight: bold;
     }
 
+    .llm-badge {
+      display: inline-block;
+      padding: 0 4px;
+      background-color: #00FFFF;
+      border: 1px solid #000080;
+      color: #000080;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 10px;
+      font-weight: bold;
+      line-height: 14px;
+      vertical-align: 1px;
+      cursor: help;
+    }
+
+    .llm-legend {
+      margin-top: 6px;
+      font-size: 11px;
+      font-style: italic;
+    }
+
+    .llm-legend .llm-badge {
+      font-style: normal;
+    }
+
     .footer {
       text-align: center;
       font-family: 'Courier New', Courier, monospace;
@@ -452,17 +476,18 @@
               <div class="category-title">🎮 GAMES 🎮</div>
               <strong><a href="battleship">Battleship</a></strong><br>
               <strong><a href="freecell">Freecell</a></strong><br>
-              <strong><a href="hearts">Hearts</a></strong><br>
+              <strong><a href="hearts">Hearts</a></strong> <span class="llm-badge" title="Play against three Claude opponents (LLM) – bring your own Claude API key">🤖 LLM</span><br>
               <strong><a href="mahjong">Mahjong</a></strong><br>
-              <strong><a href="mahjong-table">Mahjong Table</a></strong><br>
+              <strong><a href="mahjong-table">Mahjong Table</a></strong> <span class="llm-badge" title="Play against three Claude opponents (LLM) – bring your own Claude API key">🤖 LLM</span><br>
               <strong><a href="memory">Memory</a></strong><br>
-              <strong><a href="mensch-aergere-dich-nicht">Mensch ärgere dich nicht</a></strong><br>
+              <strong><a href="mensch-aergere-dich-nicht">Mensch ärgere dich nicht</a></strong> <span class="llm-badge" title="Play against three Claude opponents (LLM) – bring your own Claude API key">🤖 LLM</span><br>
               <strong><a href="minesweeper">Minesweeper</a></strong><br>
               <strong><a href="paint">Paint</a></strong><br>
               <strong><a href="pong">Pong</a></strong><br>
               <strong><a href="snake">Snake</a></strong><br>
               <strong><a href="solitaire">Solitaire</a></strong><br>
               <strong><a href="sudoku">Sudoku</a></strong>
+              <div class="llm-legend"><span class="llm-badge">🤖 LLM</span> = play against three Claude opponents who talk, whisper and scheme</div>
             </div>
 
             <div class="category">
