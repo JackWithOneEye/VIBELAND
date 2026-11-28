@@ -180,7 +180,7 @@
       font-style: italic;
     }
 
-    .say.to-you {
+    .say.private {
       font-style: normal;
       font-weight: bold;
       color: #000000;
@@ -427,27 +427,6 @@
       font-size: 14px;
     }
 
-    #comment-row {
-      display: flex;
-      gap: 4px;
-      margin-top: 8px;
-    }
-
-    #comment-row[hidden] {
-      display: none;
-    }
-
-    #comment {
-      flex: 1;
-      min-width: 0;
-      font-size: 12px;
-    }
-
-    #comment-to {
-      width: 92px;
-      font-size: 12px;
-    }
-
     /* Four lines at most, so the log below never moves */
     #status {
       height: 72px;
@@ -547,10 +526,16 @@
               <div class="llm-setup">
                 <label for="api-key">🤖 Play against Claude? Enter your <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">Claude API key</a>:</label>
                 <input type="password" id="api-key" placeholder="sk-ant-…" autocomplete="off" spellcheck="false">
-                <select id="llm-model" aria-label="Claude model">
-                  <option value="claude-haiku-5-5">Haiku 5.5 (fast)</option>
-                  <option value="claude-sonnet-5-5">Sonnet 5.5 (clever)</option>
-                </select>
+                <div class="model-row">
+                  <select id="llm-model" aria-label="Claude model">
+                    <option value="claude-haiku-5-5">Haiku 5.5 (fast)</option>
+                    <option value="claude-haiku-5-5:high">Haiku 5.5, high effort</option>
+                    <option value="claude-sonnet-5-5">Sonnet 5.5 (clever)</option>
+                    <option value="claude-sonnet-5-5:medium">Sonnet 5.5, medium effort</option>
+                    <option value="claude-sonnet-5-5:low">Sonnet 5.5, low effort</option>
+                  </select>
+                  <label title="Claude thinks before every move: smarter, but slower and pricier"><input type="checkbox" id="llm-thinking">🧠 Thinking</label>
+                </div>
                 <div id="key-status" aria-live="polite"></div>
                 <small>No key = the classic opponents. The key stays only in this tab's memory and goes directly to Anthropic.</small>
               </div>
@@ -561,7 +546,7 @@
               <div id="status" aria-live="polite">Pull up a chair and sit down to start.</div>
               <div id="comment-row" hidden>
                 <input type="text" id="comment" maxlength="100" placeholder="💬 Say something (optional)" aria-label="Comment for your next move (optional)">
-                <select id="comment-to" aria-label="Who hears your comment"></select>
+                <span class="comment-to" role="group" aria-label="Who hears your comment privately"></span>
               </div>
             </div>
 
@@ -642,7 +627,7 @@
       occasion: "a friendly Friday mahjong evening",
       whispers: "warn someone that a player is close to winning, tease your old rival, a quiet tip for the newcomer, " +
         "grumble about someone's lucky streak",
-      example: {to: "\"Bao, you always do that\" or \"Nice hand, Mei\"", about: "\"Bao is being greedy\""},
+      example: (a, b) => ({to: "\"" + a + ", you always do that\" or \"Nice hand, " + b + "\"", about: "\"" + a + " is being greedy\""}),
       language: "Speak English. An occasional Cantonese word fits, but don't spell out an accent."
     };
 
@@ -659,11 +644,11 @@
     const newGameBtn = document.getElementById("new-game");
     const apiKeyEl = document.getElementById("api-key");
     const modelEl = document.getElementById("llm-model");
+    const thinkingEl = document.getElementById("llm-thinking");
     const keyStatusEl = document.getElementById("key-status");
     const playerNameEl = document.getElementById("player-name");
     const playerRoleEl = document.getElementById("player-role");
-    const commentRowEl = document.getElementById("comment-row");
-    const talk = LLM.tableTalk({log: log, render: render, input: document.getElementById("comment"), recipient: document.getElementById("comment-to")});
+    const talk = LLM.tableTalk({log: log, render: render, row: document.getElementById("comment-row")});
     const nameFor = LLM.nameFor;
 
     let players = []; // by seat: 0 you (bottom), 1 right, 2 across, 3 left; play goes 0 → 1 → 2 → 3
@@ -907,13 +892,16 @@
         "- Fan: mahjong 1, self-drawn 1, concealed hand (nothing claimed) 1, each dragon pung 1, a pung of your seat wind 1, a pung of East (the round wind) 1, " +
           "all pungs 3, seven pairs 3, half flush (one suit plus honours) 3, full flush (one suit only) 6, all honours 8.",
         "- A hand is worth 8 points at 1 fan, doubling with every fan, at most 256. Self-drawn: all three others pay. On a discard: the discarder pays double, the others nothing.",
-        "- 4 hands; the dealer (East seat) moves on every hand. Everyone starts with " + START_SCORE + " points; the highest score after 4 hands wins. When the wall runs out, nobody wins the hand.",
+        "- 4 hands; the dealer (East seat) moves on every hand. Everyone starts with " + START_SCORE + " points; the highest score after 4 hands wins: " +
+          "whoever has the most is ahead. When the wall runs out, nobody wins the hand.",
+        "- A winner's points come out of the others' scores. Discarding the tile someone wins on makes you pay double, all alone, " +
+          "so discards get riskier late in a hand and when a player looks close (several open sets).",
         "- Mahjong and kongs from your own hand are declared for you whenever possible.",
         "",
         "You get three kinds of messages. All contain:",
         "Since last: what happened since your last message: \"Name discarded 5D\", \"Name pung 5D 5D 5D from Name\", \"Name kong E\", quoted remarks. " +
           "\"(to you privately: ...)\" is something only you heard.",
-        "Table: each player's seat wind, score, open sets and discards, and the tiles left in the wall. Your hand: your concealed tiles.",
+        "Table: each player's seat wind, score, open sets and discards, the tiles left in the wall, and who is ahead and behind. Your hand: your concealed tiles.",
         "Notes on options: \"2 away\" = you need 2 more useful tiles before you are ready; \"ready\" = one tile from mahjong, with the tiles you would win on; " +
           "\"18 help\" = 18 unseen tiles would bring you closer.",
         "",
@@ -929,16 +917,14 @@
         "3. \"React: ...\" tells you what just happened: the evening starts, a hand is over, or the evening is over. Reply with:",
         "C: what you say to the table, or - to say nothing",
         "",
-        ...LLM.talkPrompt(CAST)
+        ...LLM.talkPrompt(CAST, p, others)
       ].join("\n");
     }
 
     function formatEvent(viewer, e) {
       const own = e.p === viewer;
       const name = !e.p ? "" : own ? "You" : nameFor(e.p); // "hand" and "draw" events have no player
-      // Private remarks only show up for their recipient.
-      const quote = (e.say && !own ? " \"" + e.say + "\"" : "") +
-        (e.whisper && e.whisper.to === viewer ? " (to you privately: \"" + e.whisper.text + "\")" : "");
+      const quote = LLM.heard(e, viewer, own);
       if (e.type === "remark") return own || !quote ? "" : name + ":" + quote;
       if (e.type === "hand") return "Hand " + e.no + " begins, " + who(viewer, e.dealer) + " deal" + (e.dealer === viewer ? "" : "s");
       if (e.type === "discard") return name + " discarded " + TILES[e.k].code + quote;
@@ -955,8 +941,9 @@
         (q === p ? "You" : nameFor(q)) + " (" + WINDS[seatWind(q)] + (q.seat === dealer ? ", dealer" : "") + ", " + q.score + " pts" +
         (q === p ? "" : ", " + q.hand.length + " tiles in hand") + "): open " + (q.melds.map(meldText).join(", ") || "-") +
         "; discards " + (q.discards.map(k => TILES[k].code).join(" ") || "-"));
-      return "Since last: " + (since.join("; ") || "-") + "\n" +
+      return "Since last: " + (since.join("; ") || "-") + "\n" + talk.privateTalks(p) +
         "Table (hand " + (handNo + 1) + " of " + ROUNDS + ", " + wall.length + " tiles left in the wall):\n" + table.join("\n") + "\n" +
+        (LLM.standing(players, q => q.score, q => q === p ? "You" : nameFor(q), false) || "Everyone is level") + "\n" +
         "Your hand: " + codes(p.hand);
     }
 
@@ -1003,7 +990,7 @@
         const model = modelEl.value;
         const name = await LLM.checkKey(key, model);
         keyStatusEl.textContent = "";
-        startGame({key: key, model: model, name: name});
+        startGame({key: key, model: model, name: name, thinking: thinkingEl.checked});
       } catch (err) {
         keyStatusEl.className = "failed";
         keyStatusEl.textContent = err.name === "SubscriptionTokenError"
@@ -1030,7 +1017,7 @@
       if (LLM.isKeyError(err)) {
         if (llm) log("The API key does not work (" + err.message + ") – the others play without Claude now.");
         llm = null;
-        enableComments(false);
+        talk.hide();
       } else {
         log(p.name + " lost the connection to Claude (" + (err.name === "TimeoutError" ? "timeout" : err.message) + ").");
       }
@@ -1124,13 +1111,7 @@
         li.querySelector(".wind").textContent = WINDS[seatWind(p)][0];
         li.querySelector(".name").textContent = p.human ? p.nick + " (you)" : p.name + (llm ? " 🤖" : "");
         li.querySelector(".score").textContent = p.score;
-        [[p.say, "say", ""], [p.toYou, "say to-you", "🤫 to you: "]].forEach(([text, cls, prefix]) => {
-          if (!text) return;
-          const say = document.createElement("span");
-          say.className = cls;
-          say.textContent = prefix + "„" + text + "“";
-          li.appendChild(say);
-        });
+        li.append(...LLM.speech(p, "span"));
         playersEl.appendChild(li);
       });
     }
@@ -1270,8 +1251,8 @@
         discards: [], // still on the table; a claimed discard leaves
         history: [], // the last few prompts and answers of this player's Claude conversation
         seen: 0, // events already reported to this player
-        say: "",
-        toYou: "" // last private remark to the human
+        say: "", // last remark to everyone
+        whisper: null // last private remark
       }));
       players.forEach(p => {
         if (!p.human) p.system = systemPrompt(p);
@@ -1288,10 +1269,8 @@
       playersPanelEl.hidden = false;
       newGameBtn.hidden = false;
       log("A new evening at the Friday table! Four hands – you deal first.");
-      commentRowEl.hidden = !llm;
-      enableComments(true);
       if (llm) log("✓ Key verified – " + llm.name + " plays " + names.join(", ") + ". Good luck!");
-      talk.seat(players.filter(p => !p.human));
+      talk.seat(players.filter(p => !p.human), !!llm);
       render();
       const id = gameId;
       setStatus("Everybody sits down at the table …");
@@ -1447,7 +1426,7 @@
       if (phase !== "claim" || !offer) return;
       const resolve = offer.resolve;
       offer = null;
-      const comment = takeComment(players[0]);
+      const comment = talk.take(players[0]);
       if (comment.say || comment.whisper) events.push(Object.assign({type: "remark", p: players[0]}, comment));
       phase = "busy";
       render();
@@ -1496,7 +1475,9 @@
       setStatus(msg(p, "🀄 Mahjong! You win", "🀄 {name} wins") + " " + total + " points.");
       endHand(viewer => who(viewer, p).replace(/^./, c => c.toUpperCase()) + " won " +
         (from ? "on a discard by " + who(viewer, from) : "self-drawn") + " with " + r.fan + " fan (" + how + ") for " + total + " points, " +
-        (from ? "all paid by " + who(viewer, from) : "paid by the other three") + ".");
+        (from ? "all paid by " + who(viewer, from) : "paid by the other three") + ". " +
+        (viewer === p ? "You gain " + total + "." : payers.some(([q]) => q === viewer)
+          ? "You pay " + payers.find(([q]) => q === viewer)[1] + "." : "You pay nothing."));
     }
 
     function wallEmpty() {
@@ -1508,7 +1489,9 @@
     }
 
     function scores(viewer) {
-      return "Scores: " + players.slice().sort((a, b) => b.score - a.score).map(q => who(viewer, q) + " " + q.score).join(", ") + ".";
+      const ranks = LLM.standing(players, q => q.score, q => q === viewer ? "You" : nameFor(q), false);
+      return "Scores (more is better): " + players.slice().sort((a, b) => b.score - a.score).map(q => who(viewer, q) + " " + q.score).join(", ") +
+        (ranks ? ". " + ranks : "") + ".";
     }
 
     function endHand(cause) {
@@ -1540,7 +1523,7 @@
 
     function endGame() {
       phase = "over";
-      enableComments(false);
+      talk.enable(false);
       const ranking = players.slice().sort((a, b) => b.score - a.score);
       const place = ranking.indexOf(players[0]) + 1;
       const text = place === 1 ? "🏆 You win the evening with " + players[0].score + " points! Congratulations!"
@@ -1551,15 +1534,6 @@
       render();
     }
 
-    function enableComments(on) {
-      commentRowEl.querySelectorAll("input, select").forEach(el => el.disabled = !on);
-    }
-
-    // Your optional comment goes with your next discard or claim decision.
-    function takeComment(p) {
-      return llm ? talk.take(p) : {};
-    }
-
     // ---------- Events ----------
 
     startBtn.addEventListener("click", chooseSeat);
@@ -1567,7 +1541,7 @@
     handEl.addEventListener("click", e => {
       const btn = e.target.closest("button[data-k]");
       if (!btn || phase !== "discard" || current !== 0) return;
-      discard(players[0], Number(btn.dataset.k), takeComment(players[0]));
+      discard(players[0], Number(btn.dataset.k), talk.take(players[0]));
     });
 
     newGameBtn.addEventListener("click", () => {
@@ -1575,7 +1549,7 @@
       gameId++;
       llmAbort.abort();
       llm = null;
-      commentRowEl.hidden = true;
+      talk.hide();
       phase = "setup";
       offer = null;
       lastDiscard = null;
@@ -1591,7 +1565,7 @@
     function showPreview() {
       const names = Object.keys(CAST.people);
       players = [0, 1, 2, 3].map(i => ({seat: i, human: i === 0, name: names[i - 1], nick: playerNameEl.value.trim() || CAST.guest.nick,
-        score: START_SCORE, hand: [], melds: [], discards: [], say: "", toYou: ""}));
+        score: START_SCORE, hand: [], melds: [], discards: [], say: "", whisper: null}));
       render();
     }
 

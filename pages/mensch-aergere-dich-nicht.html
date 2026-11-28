@@ -218,7 +218,7 @@
       color: #800080;
     }
 
-    .players .say.to-you {
+    .players .say.private {
       font-style: normal;
       font-weight: bold;
       color: #000000;
@@ -240,27 +240,6 @@
     .llm-setup select {
       width: 100%;
       box-sizing: border-box;
-      font-size: 12px;
-    }
-
-    #comment-row {
-      display: flex;
-      gap: 4px;
-      margin-top: 8px;
-    }
-
-    #comment-row[hidden] {
-      display: none;
-    }
-
-    #comment {
-      flex: 1;
-      min-width: 0;
-      font-size: 12px;
-    }
-
-    #comment-to {
-      width: 92px;
       font-size: 12px;
     }
 
@@ -421,10 +400,16 @@
               <div class="llm-setup">
                 <label for="api-key">🤖 Play against Claude? Enter your <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">Claude API key</a>:</label>
                 <input type="password" id="api-key" placeholder="sk-ant-…" autocomplete="off" spellcheck="false">
-                <select id="llm-model" aria-label="Claude model">
-                  <option value="claude-haiku-5-5">Haiku 5.5 (schnell)</option>
-                  <option value="claude-sonnet-5-5">Sonnet 5.5 (clever)</option>
-                </select>
+                <div class="model-row">
+                  <select id="llm-model" aria-label="Claude model">
+                    <option value="claude-haiku-5-5">Haiku 5.5 (schnell)</option>
+                    <option value="claude-haiku-5-5:high">Haiku 5.5, high effort</option>
+                    <option value="claude-sonnet-5-5">Sonnet 5.5 (clever)</option>
+                    <option value="claude-sonnet-5-5:medium">Sonnet 5.5, medium effort</option>
+                    <option value="claude-sonnet-5-5:low">Sonnet 5.5, low effort</option>
+                  </select>
+                  <label title="Claude thinks before every move: smarter, but slower and pricier"><input type="checkbox" id="llm-thinking">🧠 Thinking</label>
+                </div>
                 <div id="key-status" aria-live="polite"></div>
                 <small>No key = ze classic opponents. Ze key stays only in zis tab's memory and goes directly to Anthropic.</small>
               </div>
@@ -442,7 +427,7 @@
               </div>
               <div id="comment-row" hidden>
                 <input type="text" id="comment" maxlength="100" placeholder="💬 Say something (optional)" aria-label="Comment for your next move (optional)">
-                <select id="comment-to" aria-label="Who hears your comment"></select>
+                <span class="comment-to" role="group" aria-label="Who hears your comment privately"></span>
               </div>
             </div>
 
@@ -525,7 +510,7 @@
       occasion: "a family game night",
       whispers: "suggest teaming up against whoever is ahead, grumble to your sibling or spouse about someone else, " +
         "a quiet dig, a word of comfort for someone who keeps getting knocked off",
-      example: {to: "\"Heinz, that was mean\" or \"You're getting lucky, Erna\"", about: "\"Heinz is being mean\""},
+      example: (a, b) => ({to: "\"" + a + ", that was mean\" or \"You're getting lucky, " + b + "\"", about: "\"" + a + " is being mean\""}),
       language: "Speak English. You are German, so an occasional German word fits, but don't spell out an accent."
     };
     const OPPONENT_NAMES = Object.keys(CAST.people);
@@ -547,9 +532,9 @@
     const playerNameEl = document.getElementById("player-name");
     const playerRoleEl = document.getElementById("player-role");
     const modelEl = document.getElementById("llm-model");
-    const commentRowEl = document.getElementById("comment-row");
+    const thinkingEl = document.getElementById("llm-thinking");
     const keyStatusEl = document.getElementById("key-status");
-    const talk = LLM.tableTalk({log: log, render: render, input: document.getElementById("comment"), recipient: document.getElementById("comment-to")});
+    const talk = LLM.tableTalk({log: log, render: render, row: document.getElementById("comment-row")});
 
     const cells = {};
     let players = [];
@@ -755,7 +740,10 @@
     function describeMove(p, m) {
       const notes = [];
       const victim = victimAt(p, m.to);
-      if (victim) notes.push("hits " + nameFor(victim.player));
+      if (victim) {
+        const lost = victim.player.pieces[victim.piece] + 1;
+        notes.push("hits " + nameFor(victim.player) + ": their piece goes back to the house and loses " + lost + " fields");
+      }
       if (m.to >= TRACK_LEN) {
         if (m.from < TRACK_LEN) notes.push("goal");
       } else {
@@ -773,9 +761,7 @@
     function formatEvent(viewer, e) {
       const own = e.p === viewer;
       const name = own ? "You" : nameFor(e.p);
-      // Private remarks only show up for zeir recipient.
-      const quote = (e.say && !own ? " \"" + e.say + "\"" : "") +
-        (e.whisper && e.whisper.to === viewer ? " (to you privately: \"" + e.whisper.text + "\")" : "");
+      const quote = LLM.heard(e, viewer, own);
       if (e.remark) return own || !quote ? "" : name + ":" + quote;
       if (e.yielded) return name + " gave up";
       if (e.place) return name + " finished, Platz " + e.place;
@@ -802,7 +788,9 @@
         "- 4 pieces start in the house (H). A 6 brings one out onto your start field; you must do that, and you must clear your start field while pieces wait in the house.",
         "- 40 fields clockwise, then your goal fields G1–G4. The goal needs the exact count; no jumping over own pieces in the goal.",
         "- Landing on an opponent sends it back to its house. A 6 gives another roll. With no piece to move: three tries to roll a 6.",
-        "- First with all 4 pieces in the goal wins. A player may give up when it is hopeless; their pieces leave the board.",
+        "- First with all 4 pieces in the goal wins; the others play on for the places. A player may give up when it is hopeless; their pieces leave the board.",
+        "- Progress counts the fields a player's pieces have covered; whoever has the most is ahead. A knocked-off piece loses all its progress, " +
+          "so knocking off the leader's pieces is how you hold them back, and having your own knocked off hurts most when they were far along.",
         "",
         "Field numbers are from YOUR view: 1 = your start field, 40 = last field before your goal. Opponents' pieces use your numbering too; \"goal\" = in their own goal.",
         "Opponents' start fields in your numbering: " + others.map(q => nameFor(q) + " " + fmtPos(p, q, 0)).join(", ") + ".",
@@ -810,10 +798,11 @@
         "You get two kinds of messages. Both contain:",
         "Since last: what happened since your last message: \"Name roll: from→to\", maybe \"hits X\", quoted remarks. " +
           "\"(to you privately: ...)\" is something only you heard.",
-        "Board: every player's pieces. Knock-offs so far: who hit whom how often.",
+        "Board: every player's pieces. Progress: fields covered by each player, and who is ahead and behind. Knock-offs so far: who hit whom how often.",
         "",
         "1. \"Your turn\" adds Roll and Options: numbered moves with notes: hits X; goal; danger: who could hit you there next turn " +
-          "(\"Heinz 3 behind\" = 3 fields behind, \"Heinz's start\" = he can come out onto it); safe; escapes = leaves a field in danger. " +
+          "(\"" + nameFor(others[0]) + " 3 behind\" = 3 fields behind, \"" + nameFor(others[0]) + "'s start\" = they can come out onto it); " +
+          "safe; escapes = leaves a field in danger. " +
           "\"none\" means you cannot move. \"Y) yield\" appears when giving up is allowed.",
         "Reply with these lines:",
         "T: your strategic thought (nobody hears it), max 15 words",
@@ -823,11 +812,16 @@
         "2. \"React: ...\" tells you what just happened: the game starts, your piece was knocked off, someone finished or gave up, or the game is over. Reply with:",
         "C: what you say to the table, or - to say nothing",
         "",
-        ...LLM.talkPrompt(CAST)
+        ...LLM.talkPrompt(CAST, p, others)
       ].join("\n");
     }
 
-    // Since last, Board and Knock-offs, from p's view
+    // Fields q's pieces have covered: 1 on the start field, 41–44 in the goal
+    function progress(q) {
+      return q.pieces.reduce((sum, pos) => sum + (pos === HOME_POS ? 0 : pos + 1), 0);
+    }
+
+    // Since last, Board, Progress and Knock-offs, from p's view
     function situation(p) {
       const since = [];
       const noMove = e => e.from === undefined && !e.place && !e.yielded && !e.remark;
@@ -851,8 +845,12 @@
         }
       });
       const hits = Object.keys(tally).map(pair => pair + " " + tally[pair]);
-      return "Since last: " + (since.filter(Boolean).join("; ") || "-") + "\n" +
-        "Board: " + board.join(" | ") +
+      const racing = [p].concat(players.filter(q => q !== p && !q.yielded));
+      const name = q => q === p ? "You" : nameFor(q);
+      const ranks = LLM.standing(racing, progress, name, false);
+      return "Since last: " + (since.filter(Boolean).join("; ") || "-") + "\n" + talk.privateTalks(p) +
+        "Board: " + board.join(" | ") + "\n" +
+        "Progress (more is better): " + racing.map(q => name(q) + " " + progress(q)).join(", ") + (ranks ? ". " + ranks : "") +
         (hits.length ? "\nKnock-offs so far: " + hits.join(", ") : "");
     }
 
@@ -888,7 +886,7 @@
         const model = modelEl.value;
         const name = await LLM.checkKey(key, model);
         keyStatusEl.textContent = "";
-        startGame(color, {key: key, model: model, name: name});
+        startGame(color, {key: key, model: model, name: name, thinking: thinkingEl.checked});
       } catch (err) {
         keyStatusEl.className = "failed";
         if (err.name === "SubscriptionTokenError") {
@@ -918,7 +916,7 @@
       if (LLM.isKeyError(err)) {
         if (llm) log("Ze API key does not vork (" + err.message + ") – ze others play vithout Claude now.");
         llm = null;
-        commentRowEl.hidden = true;
+        talk.hide();
       } else {
         log(p.name + " lost ze connection to Claude (" + (err.name === "TimeoutError" ? "timeout" : err.message) + ").");
       }
@@ -1038,13 +1036,7 @@
         li.innerHTML = "<span class=\"dot\"></span><span class=\"name\"></span>" +
           "<span class=\"goal-count\">" + (place >= 0 ? "Platz " + (place + 1) : p.yielded ? "Gave up" : "Goal " + inGoal + "/4") + "</span>";
         li.querySelector(".name").textContent = p.human ? p.nick + " (" + COLORS[p.color].name + ")" : p.name + (llm ? " 🤖" : "");
-        [[p.say, "say", ""], [p.toYou, "say to-you", "🤫 to you: "]].forEach(([text, cls, prefix]) => {
-          if (!text) return;
-          const say = document.createElement("span");
-          say.className = cls;
-          say.textContent = prefix + "„" + text + "“";
-          li.appendChild(say);
-        });
+        li.append(...LLM.speech(p, "span"));
         playersEl.appendChild(li);
       }
     }
@@ -1092,8 +1084,8 @@
         moving: null,
         history: [], // ze last few prompts and answers of zis player's Claude conversation
         seen: 0, // events already reported to zis player
-        say: "",
-        toYou: "" // last private remark to ze human
+        say: "", // last remark to everyone
+        whisper: null // last private remark
       }));
       players.forEach(p => {
         if (!p.human) p.system = systemPrompt(p);
@@ -1104,9 +1096,8 @@
       playersPanelEl.hidden = false;
       newGameBtn.hidden = false;
       log("Neues Spiel! You are playing " + COLORS[humanColor].name + ". You begin, natürlich!");
-      commentRowEl.hidden = !llm;
       if (llm) log("✓ Key verified – " + llm.name + " plays " + players.filter(p => !p.human).map(p => p.name).join(", ") + ". Viel Glück!");
-      talk.seat(players.filter(p => !p.human));
+      talk.seat(players.filter(p => !p.human), !!llm);
       current = humanColor;
       const id = gameId;
       setStatus("Everybody sits down at ze table …");
@@ -1157,7 +1148,7 @@
       legal = legalMoves(p, dice);
 
       if (!legal.length) {
-        events.push(Object.assign({p: p, roll: dice}, p.human ? takeComment(p) : {}));
+        events.push(Object.assign({p: p, roll: dice}, p.human ? talk.take(p) : {}));
         if (dice === 6 || triesLeft > 0) {
           if (dice !== 6) {
             setStatus(say(p, "Ach, nothing! Still " + triesLeft + (triesLeft === 1 ? " try left!" : " tries left!"),
@@ -1225,6 +1216,7 @@
       if (m.from === HOME_POS) log(say(p, "You come out of ze house!", "{name} comes out of ze house!"));
       const victim = victimAt(p, m.to);
       events.push({p: p, roll: dice, from: m.from, to: m.to, victim: victim && victim.player, say: m.say, whisper: m.whisper});
+      const lost = victim ? victim.player.pieces[victim.piece] + 1 : 0;
       if (victim) {
         victim.player.pieces[victim.piece] = HOME_POS;
         log(victim.player.human
@@ -1257,7 +1249,8 @@
       // Ze end of ze game has its own round in endGame.
       let reacting = null;
       if (victim) {
-        reacting = reactions([victim.player], () => nameFor(p) + " just knocked your piece off");
+        reacting = reactions([victim.player], () => nameFor(p) + " just knocked off your piece on field " + lost +
+          ": it is back in your house, and you lost " + lost + " fields of progress");
       } else if (p.finished && next !== endGame) {
         reacting = reactions(players.filter(q => q !== p),
           () => nameFor(p) + " has all four pieces in the goal, Platz " + placements.length);
@@ -1282,7 +1275,7 @@
     function endGame() {
       phase = "over";
       rollBtn.disabled = true;
-      commentRowEl.hidden = true;
+      talk.hide();
       const human = players.find(p => p.human);
       if (!human.finished) {
         human.finished = true;
@@ -1321,13 +1314,8 @@
       if (phase !== "move" || !players[current].human) return;
       const m = legal.find(mv => mv.piece === Number(el.dataset.piece));
       if (!m) return;
-      Object.assign(m, takeComment(players[current]));
+      Object.assign(m, talk.take(players[current]));
       move(m);
-    }
-
-    // Ze human's optional comment goes vith ze next move or failed roll.
-    function takeComment(p) {
-      return llm ? talk.take(p) : {};
     }
 
     function showTarget(el) {
@@ -1357,7 +1345,7 @@
       clearTimeout(timer);
       gameId++;
       llmAbort.abort();
-      commentRowEl.hidden = true;
+      talk.hide();
       phase = "setup";
       players = [];
       rollBtn.disabled = true;

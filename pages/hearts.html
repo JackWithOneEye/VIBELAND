@@ -398,7 +398,6 @@
       box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.35);
     }
 
-    .say.to-you,
     .say.private {
       font-style: normal;
       font-weight: bold;
@@ -408,24 +407,8 @@
     }
 
     #comment-row {
-      display: flex;
-      gap: 4px;
       width: 560px;
       margin: 8px auto 0;
-    }
-
-    #comment-row[hidden] {
-      display: none;
-    }
-
-    #comment {
-      flex: 1;
-      min-width: 0;
-      font-size: 13px;
-    }
-
-    #comment-to {
-      width: 110px;
       font-size: 13px;
     }
 
@@ -515,7 +498,7 @@
           &nbsp; Deal #<span id="seedText"></span> &middot; first to 100 points ends the game, lowest score wins
           <div id="comment-row" hidden>
             <input type="text" id="comment" maxlength="100" placeholder="💬 Say something with your next card (optional)" aria-label="Comment for your next move (optional)">
-            <select id="comment-to" aria-label="Who hears your comment"></select>
+            <span class="comment-to" role="group" aria-label="Who hears your comment privately"></span>
           </div>
         </div>
 
@@ -564,10 +547,16 @@
       <div class="llm-setup">
         <label for="api-key">🤖 Play against Claude? Enter your <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">Claude API key</a>:</label>
         <input type="password" id="api-key" placeholder="sk-ant-…" autocomplete="off" spellcheck="false">
-        <select id="llm-model" aria-label="Claude model">
-          <option value="claude-haiku-5-5">Haiku 5.5 (fast)</option>
-          <option value="claude-sonnet-5-5">Sonnet 5.5 (clever)</option>
-        </select>
+        <div class="model-row">
+          <select id="llm-model" aria-label="Claude model">
+            <option value="claude-haiku-5-5">Haiku 5.5 (fast)</option>
+            <option value="claude-haiku-5-5:high">Haiku 5.5, high effort</option>
+            <option value="claude-sonnet-5-5">Sonnet 5.5 (clever)</option>
+            <option value="claude-sonnet-5-5:medium">Sonnet 5.5, medium effort</option>
+            <option value="claude-sonnet-5-5:low">Sonnet 5.5, low effort</option>
+          </select>
+          <label title="Claude thinks before every move: smarter, but slower and pricier"><input type="checkbox" id="llm-thinking">🧠 Thinking</label>
+        </div>
         <div id="key-status" aria-live="polite"></div>
         <small>No key = the classic opponents. The key stays only in this tab's memory and goes directly to Anthropic.</small>
       </div>
@@ -610,9 +599,9 @@
         "Priya keeps Doris's computer alive and quietly sides with her.",
       guest: { nick: "Temp", role: "the new temp who started on Monday" },
       occasion: "a lunch-break card game in an office break room in 1999",
-      whispers: "warn someone that the Queen is coming their way, suggest teaming up against whoever is ahead, tease your rival, " +
+      whispers: "warn someone that the Queen is coming their way, suggest teaming up against the leader (the one with the fewest points), tease your rival, " +
         "a quiet tip for the newcomer, say you think someone is shooting the moon",
-      example: { to: "\"Gary, you always do that\" or \"Nice duck, Priya\"", about: "\"Gary is being reckless\"" },
+      example: (a, b) => ({ to: `"${a}, you always do that" or "Nice duck, ${b}"`, about: `"${a} is being reckless"` }),
       language: "Speak English."
     };
 
@@ -662,11 +651,11 @@
     const startBtn = document.getElementById("startBtn");
     const apiKeyEl = document.getElementById("api-key");
     const modelEl = document.getElementById("llm-model");
+    const thinkingEl = document.getElementById("llm-thinking");
     const keyStatusEl = document.getElementById("key-status");
     const playerNameEl = document.getElementById("player-name");
     const playerRoleEl = document.getElementById("player-role");
-    const commentRowEl = document.getElementById("comment-row");
-    const talk = LLM.tableTalk({ log, render, input: document.getElementById("comment"), recipient: document.getElementById("comment-to") });
+    const talk = LLM.tableTalk({ log, render, row: document.getElementById("comment-row") });
 
     function newPlayers(guest) {
       const names = Object.keys(CAST.people);
@@ -680,8 +669,8 @@
         seen: 0, // events already reported to this player
         passed: null, // {cards, to} this hand
         got: null, // {cards, from} this hand
-        say: "",
-        toYou: "" // last private remark to the human
+        say: "", // last remark to everyone
+        whisper: null // last private remark
       }));
     }
 
@@ -723,7 +712,7 @@
       scoreRows = [];
       handNumber = 0;
       document.getElementById("seedText").textContent = seed;
-      enableComments(true);
+      talk.enable(true);
       events.push({ type: "game" });
       startHand();
     }
@@ -750,7 +739,7 @@
       trickWinner = -1;
       voids = [0, 1, 2, 3].map(() => new Set());
       playedIds = new Set();
-      players.forEach(P => Object.assign(P, { passed: null, got: null, say: "", toYou: "", whisper: null }));
+      players.forEach(P => Object.assign(P, { passed: null, got: null, say: "", whisper: null }));
       events.push({ type: "hand", no: handNumber + 1 });
       hideModal();
       phase = "deal";
@@ -779,7 +768,7 @@
     async function doPass() {
       if (phase !== "pass" || selected.length !== 3 || animating) return;
       const g = gen;
-      const comment = takeComment();
+      const comment = talk.take(players[0]);
       if (comment.say || comment.whisper) events.push({ type: "remark", p: 0, ...comment });
       phase = "passing";
       if (llm) talking = "Waiting for the others to pick their cards…";
@@ -928,7 +917,7 @@
       if (queen) queenTakenFx(queenHolder);
       // Everyone has something to say about the queen; other points only the taker comments on.
       if (queen) await reactions([1, 2, 3], q => queenCause(q, winner, queen.player, pts));
-      else if (pts) await reactions([winner], q => `You took trick ${trickNumber} with ${pts} heart${pts > 1 ? "s" : ""}: +${pts}, ${handPoints[q]} this hand.`);
+      else if (pts) await reactions([winner], q => `You took trick ${trickNumber} with ${pts} heart${pts > 1 ? "s" : ""}: +${pts} penalty, ${handPoints[q]} this hand.`);
       if (g !== gen) return;
       phase = "play";
       render();
@@ -964,7 +953,7 @@
         const best = Math.min(...totals);
         const winners = names.filter((_, p) => totals[p] === best);
         const youWon = totals[0] === best;
-        enableComments(false);
+        talk.enable(false);
         showModal(youWon ? "You win!" : "Game over", `${text} ${winners.join(" and ")} ${winners.length > 1 ? "share the win" : winners[0] === "You" ? "win" : "wins"} with ${best} points.`, rows, "Play Again", () => newGame(randomSeed()));
       } else {
         showModal(`Hand ${handNumber} done`, text, rows, "Deal Next Hand", startHand);
@@ -1080,36 +1069,40 @@
         "- Before each hand everyone passes 3 cards: left, right, across, then a hand without passing, and around again.",
         "- The 2c leads the first trick. Follow the led suit if you can, otherwise play any card. The highest card of the led suit takes the trick and leads the next one.",
         "- No hearts or Qs on the first trick unless you have nothing else. Hearts can't be led until a heart has been played, unless you hold only hearts.",
-        "- Every heart you take costs 1 point, the Qs 13. Taking all 26 points shoots the moon: you get 0 and everyone else 26.",
-        "- The game ends after the hand in which someone reaches 100 points. The lowest total wins.",
+        "- Points are penalties: every heart you take costs 1 point, the Qs 13. Taking all 26 points shoots the moon: you get 0 and everyone else 26.",
+        "- The game ends after the hand in which someone reaches 100 points. The lowest total wins: whoever has the FEWEST points is ahead, " +
+          "whoever has the most is losing. To beat the leader, get points onto them, not onto the players behind.",
+        "- Points stay with whoever takes the trick. Playing the Qs (or hearts) onto a trick someone else takes is dumping them on that player: " +
+          "good for you, bad for them. Taking the Qs yourself is the worst thing that can happen to you in a hand.",
+        "- Someone who collects most of the hearts and the Qs in one hand may be shooting the moon; taking one heart yourself stops them.",
         "",
         "You get three kinds of messages. They contain:",
-        "Since last: what happened since your last message, in order: \"Gary 4c\" = Gary played the 4c, \"→ Doris took trick 3 (+2)\", quoted remarks. " +
+        `Since last: what happened since your last message, in order: "${order[1]} 4c" = ${order[1]} played the 4c, "→ ${order[3]} took trick 3 (+2)", quoted remarks. ` +
           "\"(to you privately: ...)\" is something only you heard.",
-        "Points: this hand/total for everyone. Out: the cards the others still hold between them. Voids: suits a player has shown they no longer have.",
+        "Points: this hand/total for everyone, and who is ahead and behind. Out: the cards the others still hold between them. Voids: suits a player has shown they no longer have.",
         "",
         "1. \"Pass 3 ...\": choose the three cards to pass. Reply with these lines:",
         "T: your strategic thought (nobody hears it), max 15 words",
         "M: the three cards, e.g. M: Qs Ah 9h",
         "C: what you say to the table, or - to say nothing",
         "",
-        "2. \"Your turn\": Trick shows the cards played so far. Options are the cards you may play, with notes: \"ducks\" = loses to a card already played, " +
-          "\"highest so far\" = winning for now but others still play, \"takes it\" = you play last and take the trick, with its points.",
+        "2. \"Your turn\": Trick shows the cards played so far. Options are the cards you may play, with notes and the trick's points with that card: " +
+          `"ducks: ${order[3]}'s Ks takes it, +13 to ${order[3]}" = loses, and nobody can beat ${order[3]}'s card any more, so they get those points; ` +
+          `"ducks: ${order[3]}'s 9s is highest so far" = loses to ${order[3]}'s card for now, but a higher one may still come; ` +
+          "\"highest so far\" = winning for now but others still play; \"takes it\" = you play last and take the trick.",
         "Reply with T, M (option number) and C lines.",
         "",
         "3. \"React: ...\" tells you what just happened. Reply with:",
         "C: what you say to the table, or - to say nothing",
         "",
-        ...LLM.talkPrompt(CAST)
+        ...LLM.talkPrompt(CAST, P, players.filter(Q => Q !== P))
       ].join("\n");
     }
 
     function formatEvent(viewer, e) {
       const own = e.p === viewer;
       const name = e.p === undefined ? "" : cap(who(viewer, e.p));
-      // Private remarks only show up for their recipient.
-      const quote = (e.say && !own ? ` "${e.say}"` : "") +
-        (e.whisper && e.whisper.to === players[viewer] ? ` (to you privately: "${e.whisper.text}")` : "");
+      const quote = LLM.heard(e, players[viewer], own);
       if (e.type === "remark") return own || !quote ? "" : name + ":" + quote;
       if (e.type === "game") return "A new game starts";
       if (e.type === "hand") return "Hand " + e.no + " dealt";
@@ -1121,8 +1114,15 @@
       return events.slice(players[p].seen).map(e => formatEvent(p, e)).filter(Boolean).join("; ") || "-";
     }
 
+    // ". Ahead (fewest): Priya. Behind (most): Gary", by vals[q] from p's view; "" while everyone is level.
+    function standing(p, vals) {
+      const text = LLM.standing(around(p), q => vals[q], q => cap(who(p, q)), true);
+      return text ? ". " + text : "";
+    }
+
     function pointsLine(p) {
-      return "Points: " + around(p).map(q => who(p, q) + " " + handPoints[q] + "/" + totals[q]).join(", ");
+      return "Points (this hand/total, fewer is better): " + around(p).map(q => who(p, q) + " " + handPoints[q] + "/" + totals[q]).join(", ") +
+        standing(p, totals.map((t, q) => t + handPoints[q]));
     }
 
     // Since last, Points, what p knows about the others' cards, and p's hand
@@ -1135,7 +1135,7 @@
       if (still.length) known.push(`${who(p, passed.to)} has your passed ${codes(still)}`);
       const shown = around(p).slice(1).filter(q => voids[q].size).map(q => who(p, q) + " " + [...voids[q]].map(s => SUIT_CODES[s]).join(""));
       if (shown.length) known.push("Voids: " + shown.join(", "));
-      return "Since last: " + sinceLast(p) + "\n" + pointsLine(p) + "\n" +
+      return "Since last: " + sinceLast(p) + "\n" + talk.privateTalks(players[p]) + pointsLine(p) + "\n" +
         "Hearts " + (heartsBroken ? "broken" : "not broken") + (queenHolder >= 0 ? `; ${who(p, queenHolder)} took the Qs` : "") +
         (known.length ? "; " + known.join("; ") : "") + "\n" +
         "Out: " + handText(out) + "\n" +
@@ -1146,19 +1146,26 @@
       return `Pass 3 ${passText(p)} (hand ${handNumber + 1})\n` + situation(p);
     }
 
-    function playNote(card) {
+    // What playing card means for the trick, from p's view: who takes it and its points with this card.
+    // Whether the winning card can still be beaten uses only what p knows: higher cards of its suit p hasn't seen.
+    function playNote(p, card) {
       if (!trick.length) return "";
-      const best = winningPlay().card;
-      if (card.suit !== best.suit || card.value < best.value) return "ducks";
-      if (trick.length < 3) return "highest so far";
-      return "takes it (+" + (trick.reduce((sum, t) => sum + points(t.card), 0) + points(card)) + ")";
+      const pts = trick.reduce((sum, t) => sum + points(t.card), 0) + points(card);
+      const plus = pts ? ` (+${pts})` : "";
+      const last = trick.length === 3;
+      const best = winningPlay();
+      if (card.suit === best.card.suit && card.value > best.card.value) return (last ? "takes it" : "highest so far") + plus;
+      const beatable = !last && DECK.some(c => c.suit === best.card.suit && c.value > best.card.value &&
+        !playedIds.has(c.id) && !hands[p].some(h => h.id === c.id));
+      const name = who(p, best.player);
+      return `ducks: ${cap(name)}'s ${code(best.card)} ` + (beatable ? "is highest so far" + plus : "takes it" + (pts ? `, +${pts} to ${name}` : ""));
     }
 
     function turnPrompt(p, legal) {
       const now = trick.length ? trick.map(t => who(p, t.player) + " " + code(t.card)).join(", ") : "you lead";
       return `Your turn, trick ${trickNumber + 1}/13\n` + situation(p) + "\n" +
         "Trick: " + now + "\n" +
-        "Options: " + legal.map((c, i) => `${i + 1}) ${code(c)}` + (playNote(c) ? " " + playNote(c) : "")).join(", ");
+        "Options: " + legal.map((c, i) => `${i + 1}) ${code(c)}` + (playNote(p, c) ? " " + playNote(p, c) : "")).join(", ");
     }
 
     function openingCause(q) {
@@ -1169,15 +1176,20 @@
         `Your hand: ${handText(hands[q])}. Say something to the table before the first card.`;
     }
 
+    // Who took the Qs and whether someone dumped her on them, and what that means for q
     function queenCause(q, winner, from, pts) {
-      const how = from === winner ? `${cap(who(q, from))} played her and took the trick` : `${cap(who(q, from))} played her and ${who(q, winner)} took her`;
-      return `The Qs! ${how} (trick ${trickNumber}): +${pts}, ${handPoints[winner]} this hand for ${who(q, winner)}.`;
+      const how = from === winner ? `${cap(who(q, from))} played her and took the trick with her`
+        : `${cap(who(q, from))} dumped her on ${who(q, winner)}`;
+      const taken = `${pts} penalty points (${handPoints[winner]} this hand)`;
+      const effect = winner === q ? `You take ${taken}.`
+        : `${cap(who(q, winner))} takes ${taken}. ` + (from === q ? "You got rid of her." : "Good for you: you didn't take her.");
+      return `The Qs (trick ${trickNumber})! ${how}. ${effect}`;
     }
 
     function endCause(q, scored, moon, over) {
       const list = vals => around(q).map(r => who(q, r) + " " + vals[r]).join(", ");
       let text = `Hand ${handNumber} is over.` + (moon >= 0 ? ` ${cap(who(q, moon))} shot the moon!` : "") +
-        ` Scored this hand: ${list(scored)}. Totals: ${list(totals)}.`;
+        ` Scored this hand: ${list(scored)}. Totals (fewer is better): ${list(totals)}${standing(q, totals)}.`;
       if (over) {
         const best = Math.min(...totals);
         const winners = around(q).filter(r => totals[r] === best).map(r => who(q, r));
@@ -1205,7 +1217,7 @@
       if (LLM.isKeyError(err)) {
         if (llm) log(`The API key does not work (${err.message}) – the others play without Claude now.`);
         llm = null;
-        commentRowEl.hidden = true;
+        talk.hide();
         render();
       } else {
         log(`${nameOf(p)} lost the connection to Claude (${err.name === "TimeoutError" ? "timeout" : err.message}).`);
@@ -1503,17 +1515,7 @@
         label.innerHTML = `${name} <small>· ${handPoints[p]} this hand · ${totals[p]} total</small>${queenHolder === p ? '<span class="dunce" title="Took the Queen of Spades">Q♠</span>' : ""}`;
         label.classList.toggle("turn", phase === "play" && turn === p);
         const bubble = document.getElementById(`bubble${p}`);
-        bubble.innerHTML = "";
-        // Your own private remark shows whom it went to.
-        const lines = P.human ? [[P.say, "say", ""], [P.whisper && P.whisper.text, "say private", P.whisper && `🤫 to ${P.whisper.to.name}: `]]
-          : [[P.say, "say", ""], [P.toYou, "say to-you", "🤫 to you: "]];
-        lines.forEach(([text, cls, prefix]) => {
-          if (!text) return;
-          const say = document.createElement("div");
-          say.className = cls;
-          say.textContent = `${prefix}„${text}“`;
-          bubble.appendChild(say);
-        });
+        bubble.replaceChildren(...LLM.speech(P, "div"));
         bubble.hidden = !bubble.children.length;
       });
 
@@ -1554,7 +1556,7 @@
     function clickCard(card) {
       if (animating) return;
       if (phase === "pass") toggleSelect(card);
-      else if (phase === "play" && turn === 0 && legalCards(0).includes(card)) playCard(0, card, takeComment());
+      else if (phase === "play" && turn === 0 && legalCards(0).includes(card)) playCard(0, card, talk.take(players[0]));
     }
 
     function showModal(title, text, rows, button, action) {
@@ -1605,7 +1607,7 @@
         const model = modelEl.value;
         const name = await LLM.checkKey(key, model);
         keyStatusEl.textContent = "";
-        startGame({ key, model, name });
+        startGame({ key, model, name, thinking: thinkingEl.checked });
       } catch (err) {
         keyStatusEl.className = "failed";
         keyStatusEl.textContent = err.name === "SubscriptionTokenError"
@@ -1626,9 +1628,7 @@
       if (llm) players.forEach(P => { if (!P.human) P.system = systemPrompt(P.seat); });
       logEl.innerHTML = "";
       setupEl.style.display = "none";
-      commentRowEl.hidden = !llm;
-      enableComments(true);
-      talk.seat(players.filter(P => !P.human));
+      talk.seat(players.filter(P => !P.human), !!llm);
       log("Lunch break! Doris deals – the game ends when someone reaches 100 points, lowest score wins.");
       if (llm) log(`✓ Key verified – ${llm.name} plays ${players.slice(1).map(P => P.name).join(", ")}. Good luck!`);
       newGame(nextSeed || randomSeed());
@@ -1643,27 +1643,12 @@
       talking = "";
     }
 
-    function enableComments(on) {
-      commentRowEl.querySelectorAll("input, select").forEach(el => el.disabled = !on);
-    }
-
-    // Your optional comment goes with your next pass or card.
-    function takeComment() {
-      if (!llm) return {};
-      const comment = talk.take(players[0]);
-      if (comment.say || comment.whisper) {
-        players[0].whisper = comment.whisper || null;
-        render();
-      }
-      return comment;
-    }
-
     document.getElementById("passBtn").addEventListener("click", doPass);
     startBtn.addEventListener("click", chooseSeat);
     document.getElementById("newGameBtn").addEventListener("click", () => {
       stopGame();
       llm = null;
-      commentRowEl.hidden = true;
+      talk.hide();
       hideModal();
       phase = "setup";
       render();
