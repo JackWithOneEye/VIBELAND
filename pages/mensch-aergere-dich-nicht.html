@@ -135,13 +135,8 @@
       width: 250px;
     }
 
-    .color-choice {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
-    }
-
     .color-choice button {
+      min-width: 70px;
       padding: 8px 4px;
       color: #FFFFFF;
       text-shadow: 1px 1px 0 #000000;
@@ -298,12 +293,13 @@
     <div class="panel" id="setup">
       <div class="llm-setup name-setup">
         <label for="player-name">Your name:</label>
-        <input type="text" id="player-name" maxlength="20" autocomplete="nickname">
-        <label for="player-role">Who you are to ze family:</label>
-        <textarea id="player-role" rows="2" maxlength="120"></textarea>
+        <input type="text" id="player-name" maxlength="20" autocomplete="nickname" required>
+        <label for="player-role">Who you are to ze others:</label>
+        <textarea id="player-role" rows="2" maxlength="120" required></textarea>
       </div>
-      <div class="panel-title">Choose your color, bitte:</div>
+      <div class="panel-title">Choose who plays, zen click your color, bitte:</div>
       <div class="color-choice" id="color-choice"></div>
+      <small>Ze one on your color sits zis game out.</small>
       <div class="llm-setup">
         <label for="api-key">🤖 Play against Claude? Enter your <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">Claude API key</a>:</label>
         <input type="password" id="api-key" placeholder="sk-ant-…" autocomplete="off" spellcheck="false">
@@ -365,6 +361,7 @@
 
 <hr class="thick">
 
+<script src="../assets/characters.js"></script>
 <script src="../assets/llm.js"></script>
 <script>
   // Board geometry on an 11x11 grid, as [x, y]. The track runs clockwise.
@@ -396,22 +393,17 @@
     {name: "Green", col: "#00A000", tint: "#B3F0B3"},
     {name: "Yellow", col: "#FFD000", tint: "#FFF2A0"}
   ];
-  // Ze family at ze kitchen table; see assets/llm.js for vat each part is for.
+  // Ze game night at ze kitchen table; see assets/llm.js for vat each part is for.
   const CAST = {
-    people: {
-      "Onkel Heinz": "Uncle Heinz, 63, retired car dealer. Competitive and proud of his tactics; talks more when he is ahead and gets terse and a bit sulky when he is behind. Good-natured underneath.",
-      "Tante Gisela": "Aunt Gisela, 67, retired primary-school teacher. Observant and dry; points out other people's mistakes politely but pointedly. Has been needling her younger brother Heinz for sixty years.",
-      "Opa Willi": "Grandpa Willi, 84, retired carpenter. A man of few words with a wry sense of humour. Patient, rarely excited, plays cautiously.",
-      "Oma Erna": "Grandma Erna, 81. Warm and chatty, cheers the others on, especially the younger ones. Quietly very competitive: when she knocks someone off she apologises, but she isn't really sorry."
-    },
-    ties: "Heinz and Gisela are siblings; Willi and Erna are married.",
-    guest: {nick: "Spieler", role: "Willi and Erna's grandchild"},
+    game: "mensch",
+    home: ["Onkel Heinz", "Tante Gisela", "Opa Willi", "Oma Erna"],
     occasion: "a family game night",
-    whispers: "suggest teaming up against whoever is ahead, grumble to your sibling or spouse about someone else, " +
+    whispers: "suggest teaming up against whoever is ahead, grumble to someone you know about someone else, " +
       "a quiet dig, a word of comfort for someone who keeps getting knocked off",
     example: (a, b) => ({to: "\"" + a + ", that was mean\" or \"You're getting lucky, " + b + "\"", about: "\"" + a + " is being mean\""}),
-    language: "Speak English. You are German, so an occasional German word fits, but don't spell out an accent.",
+    language: "Speak English, without spelling out an accent.",
     text: {
+      guest: "✗ Enter your name and who you are to ze others first, bitte.",
       checking: "Checking ze key … Moment, bitte!",
       token: "✗ Zis is a Claude Code subscription token, not an API key. Create an API key (sk-ant-api…) at platform.claude.com/settings/keys.",
       keyFails: reason => "✗ Ze key does not vork: " + reason + ". Fix it, or empty ze field for ze classic opponents.",
@@ -419,7 +411,6 @@
       lost: (name, reason) => name + " lost ze connection to Claude (" + reason + ")."
     }
   };
-  const OPPONENT_NAMES = Object.keys(CAST.people);
   const PIPS = {
     1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8]
   };
@@ -940,11 +931,12 @@
     llmAbort = new AbortController();
     llm = verifiedLlm;
     events = [];
-    const guest = LLM.guest(CAST, playerNameEl, playerRoleEl);
+    const guest = LLM.guest(playerNameEl, playerRoleEl);
+    const names = picker.names();
     players = COLORS.map((c, i) => ({
       color: i,
       human: i === humanColor,
-      name: i === humanColor ? "You" : OPPONENT_NAMES[i],
+      name: i === humanColor ? "You" : names[i],
       nick: guest.nick,
       role: guest.role,
       pieces: [HOME_POS, HOME_POS, HOME_POS, HOME_POS],
@@ -1166,13 +1158,14 @@
 
   // ---------- Events ----------
 
-  COLORS.forEach((c, i) => {
+  // Who plays each color; ze character on your color sits out.
+  const picker = LLM.castPicker(document.getElementById("color-choice"), CAST, COLORS.map((c, i) => {
     const btn = document.createElement("button");
     btn.textContent = c.name;
     btn.style.setProperty("--col", c.col);
     btn.addEventListener("click", () => chooseColor(i));
-    document.getElementById("color-choice").appendChild(btn);
-  });
+    return btn;
+  }));
 
   rollBtn.addEventListener("click", () => {
     if (players[current] && players[current].human) roll();
@@ -1232,8 +1225,6 @@
     players = [];
   }
 
-  playerNameEl.placeholder = CAST.guest.nick;
-  playerRoleEl.placeholder = CAST.guest.role;
   buildBoard();
   renderDice(6);
   showPreview();

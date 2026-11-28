@@ -6,12 +6,12 @@
 // name and who they are to the others), say (last remark) and whisper (last private remark, {to, text}
 // with to a list of players); tableTalk() shows and records their remarks.
 //
-// Each game brings its own cast: the people Claude plays and how they talk, as
-// {people: {name: persona}, ties, guest: {nick, role}, occasion, whispers, example(a, b): {to, about}, language, text}.
-// guest holds the defaults for the human's name and role; whispers lists ideas for private remarks;
-// example gives a remark that talks to someone and one that only talks about them, using the names a and b of two
-// other Claude players at the table, so a player's own prompt never uses their own name as an example.
-// text optionally replaces any of the TEXT messages below, in the voice of the game.
+// The people Claude plays come from characters.js, which every game loads before this file. Each game brings its
+// own cast: where they play and how they talk, as {game, home, occasion, whispers, example(a, b): {to, about}, language, text}.
+// game is the game's id in the characters' games; home lists who sits at the table unless the human picks others;
+// whispers lists ideas for private remarks; example gives a remark that talks to someone and one that only talks
+// about them, using the names a and b of two other Claude players at the table, so a player's own prompt never uses
+// their own name as an example. text optionally replaces any of the TEXT messages below, in the voice of the game.
 const LLM = (() => {
   const HISTORY_MIN = 8; // exchanges kept after trimming
   const HISTORY_MAX = 16; // exchanges before trimming
@@ -21,6 +21,7 @@ const LLM = (() => {
 
   // What the setup and the log say about the key and failed requests.
   const TEXT = {
+    guest: "✗ Enter your name and who you are to the others first.",
     checking: "Checking the key … one moment!",
     token: "✗ This is a Claude Code subscription token, not an API key. Create an API key (sk-ant-api…) at platform.claude.com/settings/keys.",
     keyFails: reason => "✗ The key does not work: " + reason + ". Fix it, or empty the field for the classic opponents.",
@@ -104,15 +105,23 @@ const LLM = (() => {
     return err.status === 401 || err.status === 403;
   }
 
-  // Checks the key in the setup fields #api-key, #llm-model and #llm-thinking, showing progress and errors in
-  // #key-status while setup's controls are disabled. Resolves to llm for ask() ({key, model, name, thinking}),
-  // null without a key, or undefined when the key does not work.
+  // Checks the setup before a game: the human's name and role in #player-name and #player-role, which are required,
+  // and the key in #api-key, #llm-model and #llm-thinking, showing progress and errors in #key-status while setup's
+  // controls are disabled. Resolves to llm for ask() ({key, model, name, thinking}), null without a key, or undefined
+  // when the name or role is missing or the key does not work.
   async function verify(cast, setup) {
     const text = Object.assign({}, TEXT, cast.text);
     const key = document.getElementById("api-key").value.trim();
     const status = document.getElementById("key-status");
     status.className = "";
     status.textContent = "";
+    const missing = ["player-name", "player-role"].map(id => document.getElementById(id)).find(el => !el.value.trim());
+    if (missing) {
+      status.className = "failed";
+      status.textContent = text.guest;
+      missing.focus();
+      return undefined;
+    }
     if (!key) return null;
     const controls = setup.querySelectorAll("button, input, select, textarea");
     controls.forEach(el => el.disabled = true);
@@ -275,17 +284,82 @@ const LLM = (() => {
     return lines;
   }
 
-  // The human's name and role from the setup fields, or the cast's defaults.
-  function guest(cast, nickInput, roleInput) {
-    return {nick: nickInput.value.trim() || cast.guest.nick, role: roleInput.value.trim() || cast.guest.role};
+  // The human's name and role from the setup fields, which verify() made sure are filled in.
+  function guest(nickInput, roleInput) {
+    return {nick: nickInput.value.trim(), role: roleInput.value.trim()};
   }
 
-  // "Who you are" and "At the table" lines of p's system prompt. seatOf(q) is q's place at the table, such as a color.
+  // Fills el with one row per seat to choose who sits there: labels[i] (text or an element such as a button), a
+  // dropdown of every character, and the chosen character's public text and relation to cast.game, which the human
+  // may know. Starts with cast.home, filled up from characters.js when one of them is gone; choosing someone who
+  // already sits elsewhere swaps the two, so nobody sits twice.
+  // Returns names(): the chosen character for each seat. changed() runs after every choice.
+  function castPicker(el, cast, labels, changed) {
+    const picks = cast.home.concat(Object.keys(CHARACTERS))
+      .filter((name, i, all) => name in CHARACTERS && all.indexOf(name) === i).slice(0, labels.length);
+    if (picks.length < labels.length) throw new Error("characters.js: " + cast.game + " needs at least " + labels.length + " characters");
+    const rows = labels.map((label, i) => {
+      const row = document.createElement("div");
+      row.className = "cast-seat";
+      const select = document.createElement("select");
+      select.setAttribute("aria-label", "Who plays " + (typeof label === "string" ? label : label.textContent).replace(/:$/, ""));
+      Object.keys(CHARACTERS).forEach(name => select.add(new Option(name, name)));
+      select.addEventListener("change", () => {
+        const other = picks.indexOf(select.value);
+        if (other >= 0) picks[other] = picks[i];
+        picks[i] = select.value;
+        show();
+        if (changed) changed();
+      });
+      const info = document.createElement("small");
+      row.append(label, select, info);
+      return {row, select, info};
+    });
+    function show() {
+      rows.forEach(({select, info}, i) => {
+        const c = CHARACTERS[picks[i]];
+        select.value = picks[i];
+        info.textContent = sentence(c.public) + (c.games && c.games[cast.game] ? " " + sentence(c.games[cast.game]) : "");
+      });
+    }
+    el.replaceChildren(...rows.map(r => r.row));
+    show();
+    return {names: () => picks.slice()};
+  }
+
+  // A character text as a sentence: trimmed, with a full stop unless it already ends like a sentence.
+  function sentence(text) {
+    text = text.trim();
+    return /[.!?…"“”)]$/.test(text) ? text : text + ".";
+  }
+
+  // The link between characters a and b, if they know each other.
+  function linkOf(a, b) {
+    return LINKS.find(link => link.between.includes(a) && link.between.includes(b) && a !== b);
+  }
+
+  // "Who you are" and "At the table" lines of p's system prompt, from characters.js: p's own texts, then each other
+  // player's seat, their public texts, and for those p knows the link and their protected text. The human is only
+  // their name and role. seatOf(q) is q's place at the table, such as a color.
   function introPrompt(cast, p, others, seatOf) {
+    const me = CHARACTERS[p.name];
+    const game = c => c.games && c.games[cast.game] ? " With this game: " + sentence(c.games[cast.game]) : "";
+    const other = q => {
+      const c = CHARACTERS[q.name];
+      const link = linkOf(p.name, q.name);
+      const known = link
+        ? " " + link.between.map((n, i) => n !== p.name ? n : i ? "you" : "You").join(" and ") + ": " + sentence(link.text) +
+          (c.protected ? " What those close to " + q.name + " know: " + sentence(c.protected) : "")
+        : " You have never met " + q.name + " before.";
+      return "- " + q.name + " (" + seatOf(q) + "): " + sentence(c.public) + game(c) + known;
+    };
     return [
-      "Who you are: " + cast.people[p.name],
-      "At the table: " + others.map(q => nameFor(q) + " (" + seatOf(q) + (q.human ? ", " + q.role : "") + ")").join(", ") +
-        ". " + cast.ties
+      "Who you are: " + sentence(me.public),
+      ...(me.protected ? ["What those close to you know about you: " + sentence(me.protected)] : []),
+      ...(me.private ? ["Only you know: " + sentence(me.private)] : []),
+      ...(me.games && me.games[cast.game] ? ["You and this game: " + sentence(me.games[cast.game])] : []),
+      "At the table:",
+      ...others.map(q => q.human ? "- " + q.nick + " (" + seatOf(q) + "): " + sentence(q.role) : other(q))
     ];
   }
 
@@ -411,5 +485,5 @@ const LLM = (() => {
     return {show, seat, hide, enable, take, privateTalks};
   }
 
-  return {ask, verify, failed, logger, readReply, nameFor, heard, speech, standing, guest, introPrompt, talkPrompt, tableTalk};
+  return {ask, verify, failed, logger, readReply, nameFor, heard, speech, standing, guest, castPicker, introPrompt, talkPrompt, tableTalk};
 })();

@@ -421,10 +421,11 @@
     <div class="panel" id="setup">
       <div class="llm-setup">
         <label for="player-name">Your name:</label>
-        <input type="text" id="player-name" maxlength="20" autocomplete="nickname">
+        <input type="text" id="player-name" maxlength="20" autocomplete="nickname" required>
         <label for="player-role">Who you are to the others:</label>
-        <textarea id="player-role" rows="2" maxlength="120"></textarea>
+        <textarea id="player-role" rows="2" maxlength="120" required></textarea>
       </div>
+      <div class="llm-setup" id="cast"></div>
       <div class="llm-setup">
         <label for="api-key">🤖 Play against Claude? Enter your <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">Claude API key</a>:</label>
         <input type="password" id="api-key" placeholder="sk-ant-…" autocomplete="off" spellcheck="false">
@@ -489,6 +490,7 @@
 </svg>
 
 <script src="../assets/mahjong-themes.js"></script>
+<script src="../assets/characters.js"></script>
 <script src="../assets/llm.js"></script>
 <script>
   const ROUNDS = 4;
@@ -511,18 +513,13 @@
 
   // The Friday table; see assets/llm.js for what each part is for.
   const CAST = {
-    people: {
-      "Auntie Mei": "Auntie Mei, 68, retired seamstress, has played at this table every Friday for forty years. Quick hands, impatient with slow players, teases kindly. Likes to remind everyone of the big hands she won years ago.",
-      "Uncle Bao": "Uncle Bao, 59, runs the noodle shop downstairs. Loud and cheerful, superstitious about lucky tiles and seats, always chasing a big hand. Sulks for a moment when it goes wrong, then laughs it off.",
-      "Jenny Lam": "Jenny Lam, 45, accountant and Mei's niece. Quiet and precise, keeps track of every discard, dry humour. Rarely shows what she is thinking, but enjoys it when Bao's big plans fall apart."
-    },
-    ties: "Mei and Bao have been friendly rivals at this table for decades; Jenny is Mei's niece.",
-    guest: {nick: "Player", role: "the new neighbour, invited by Mei"},
+    game: "mahjong",
+    home: ["Auntie Mei", "Uncle Bao", "Jenny Lam"],
     occasion: "a friendly Friday mahjong evening",
-    whispers: "warn someone that a player is close to winning, tease your old rival, a quiet tip for the newcomer, " +
+    whispers: "warn someone that a player is close to winning, tease someone you know, a quiet tip for the newcomer, " +
       "grumble about someone's lucky streak",
     example: (a, b) => ({to: "\"" + a + ", you always do that\" or \"Nice hand, " + b + "\"", about: "\"" + a + " is being greedy\""}),
-    language: "Speak English. An occasional Cantonese word fits, but don't spell out an accent."
+    language: "Speak English, without spelling out an accent."
   };
 
   const centerEl = document.getElementById("center");
@@ -541,6 +538,8 @@
   const playerRoleEl = document.getElementById("player-role");
   const talk = LLM.tableTalk({log: log, render: render, row: document.getElementById("comment-row")});
   const nameFor = LLM.nameFor;
+  // Who sits where: seat 1 is on your right, 2 across, 3 on your left.
+  const picker = LLM.castPicker(document.getElementById("cast"), CAST, ["Right:", "Across:", "Left:"], showPreview);
 
   let players = []; // by seat: 0 you (bottom), 1 right, 2 across, 3 left; play goes 0 → 1 → 2 → 3
   let wall = [];
@@ -1093,8 +1092,8 @@
     llmAbort = new AbortController();
     llm = verifiedLlm;
     events = [];
-    const guest = LLM.guest(CAST, playerNameEl, playerRoleEl);
-    const names = Object.keys(CAST.people);
+    const guest = LLM.guest(playerNameEl, playerRoleEl);
+    const names = picker.names();
     players = [0, 1, 2, 3].map(i => ({
       seat: i,
       human: i === 0,
@@ -1419,13 +1418,11 @@
 
   // Before you sit down, the others wait at the empty table.
   function showPreview() {
-    const names = Object.keys(CAST.people);
-    players = [0, 1, 2, 3].map(i => ({seat: i, human: i === 0, name: names[i - 1], nick: playerNameEl.value.trim() || CAST.guest.nick,
+    const names = picker.names();
+    players = [0, 1, 2, 3].map(i => ({seat: i, human: i === 0, name: names[i - 1], nick: playerNameEl.value.trim() || "Player",
       score: START_SCORE, hand: [], melds: [], discards: [], say: "", whisper: null}));
     render();
   }
 
-  playerNameEl.placeholder = CAST.guest.nick;
-  playerRoleEl.placeholder = CAST.guest.role;
   showPreview();
 </script>

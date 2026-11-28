@@ -472,13 +472,14 @@
 <div class="overlay" id="setup" style="display:flex">
   <div class="modal setup">
     <h2>♥ Lunch-break Hearts ♥</h2>
-    <p>Doris, Gary and Priya have saved you a chair in the break room.</p>
+    <p id="welcome"></p>
     <div class="llm-setup">
       <label for="player-name">Your name:</label>
-      <input type="text" id="player-name" maxlength="20" autocomplete="nickname">
+      <input type="text" id="player-name" maxlength="20" autocomplete="nickname" required>
       <label for="player-role">Who you are to the others:</label>
-      <textarea id="player-role" rows="2" maxlength="120"></textarea>
+      <textarea id="player-role" rows="2" maxlength="120" required></textarea>
     </div>
+    <div class="llm-setup" id="cast"></div>
     <div class="llm-setup">
       <label for="api-key">🤖 Play against Claude? Enter your <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">Claude API key</a>:</label>
       <input type="password" id="api-key" placeholder="sk-ant-…" autocomplete="off" spellcheck="false">
@@ -509,6 +510,7 @@
 </div>
 
 <script src="../assets/cards.js"></script>
+<script src="../assets/characters.js"></script>
 <script src="../assets/llm.js"></script>
 <script>
   // Seats go clockwise, and so do play and passes to the left: 0 you (south) → 1 West → 2 North → 3 East.
@@ -520,21 +522,12 @@
   // Where q sits as seen from p, by (q - p + 3) % 4
   const SIDES = ["on your left", "across from you", "on your right"];
 
-  // The lunch-break table; see assets/llm.js for what each part is for. The classic bots use these names too.
+  // The lunch-break table; see assets/llm.js for what each part is for. The classic bots use the chosen names too.
   const CAST = {
-    people: {
-      "Doris": "Doris Kowalski, 62, office manager at Pruitt & Sons Insurance since 1974. Has run the lunchtime Hearts game in the break room for twenty years " +
-        "and keeps the score sheet in pen. Sharp-tongued but motherly to newcomers, and merciless with the Queen of Spades, especially when Gary can get her.",
-      "Gary": "Gary Pruitt, 46, sales manager and the founder's son. Loud and overconfident, talks in sales slogans, always \"going for the moon\" and rarely making it. " +
-        "Takes a bad trick personally for about ten seconds, then blames the shuffle.",
-      "Priya": "Priya Raman, 27, the IT department, busy patching every computer for Y2K. Quiet, counts every card, dry deadpan humour. " +
-        "Enjoys proving Gary wrong with numbers."
-    },
-    ties: "Doris and Gary have bickered over this table for years; Gary is technically the boss, but Doris runs the office. " +
-      "Priya keeps Doris's computer alive and quietly sides with her.",
-    guest: { nick: "Temp", role: "the new temp who started on Monday" },
+    game: "hearts",
+    home: ["Doris", "Gary", "Priya"],
     occasion: "a lunch-break card game in an office break room in 1999",
-    whispers: "warn someone that the Queen is coming their way, suggest teaming up against the leader (the one with the fewest points), tease your rival, " +
+    whispers: "warn someone that the Queen is coming their way, suggest teaming up against the leader (the one with the fewest points), tease someone you know, " +
       "a quiet tip for the newcomer, say you think someone is shooting the moon",
     example: (a, b) => ({ to: `"${a}, you always do that" or "Nice duck, ${b}"`, about: `"${a} is being reckless"` }),
     language: "Speak English."
@@ -588,9 +581,11 @@
   const playerNameEl = document.getElementById("player-name");
   const playerRoleEl = document.getElementById("player-role");
   const talk = LLM.tableTalk({ log, render, row: document.getElementById("comment-row") });
+  // Who sits where: seat 1 is on your left, 2 across, 3 on your right.
+  const picker = LLM.castPicker(document.getElementById("cast"), CAST, ["Left:", "Across:", "Right:"], preview);
 
   function newPlayers(guest) {
-    const names = Object.keys(CAST.people);
+    const names = picker.names();
     return [0, 1, 2, 3].map(seat => ({
       seat,
       human: seat === 0,
@@ -1521,12 +1516,12 @@
     llmAbort = new AbortController();
     llm = verifiedLlm;
     events = [];
-    players = newPlayers(LLM.guest(CAST, playerNameEl, playerRoleEl));
+    players = newPlayers(LLM.guest(playerNameEl, playerRoleEl));
     if (llm) players.forEach(P => { if (!P.human) P.system = systemPrompt(P.seat); });
     logEl.innerHTML = "";
     setupEl.style.display = "none";
     talk.seat(players.filter(P => !P.human), !!llm);
-    log("Lunch break! Doris deals – the game ends when someone reaches 100 points, lowest score wins.");
+    log("Lunch break! " + players[1].name + " deals – the game ends when someone reaches 100 points, lowest score wins.");
     if (llm) log(`✓ Key verified – ${llm.name} plays ${players.slice(1).map(P => P.name).join(", ")}. Good luck!`);
     newGame(nextSeed || randomSeed());
     nextSeed = 0;
@@ -1553,9 +1548,12 @@
   });
 
   // Before you sit down, the others wait at the empty table.
-  playerNameEl.placeholder = CAST.guest.nick;
-  playerRoleEl.placeholder = CAST.guest.role;
-  players = newPlayers(CAST.guest);
+  function preview() {
+    players = newPlayers({ nick: "You", role: "" });
+    document.getElementById("welcome").textContent = picker.names().join(", ").replace(/, ([^,]*)$/, " and $1") + " have saved you a chair in the break room.";
+    render();
+  }
+
   phase = "setup";
-  render();
+  preview();
 </script>
