@@ -1,9 +1,11 @@
-<!DOCTYPE html>
-<html lang="en">
 <head>
-  <meta charset="UTF-8">
   <title>Weather Forecast - VIBELAND</title>
-  <link rel="stylesheet" type="text/css" href="../assets/styles.css">
+  <meta name="heading" content="🌦️ WEATHER FORECAST 🌦️">
+  <meta name="tagline" content="~*~ Real-time weather data for your location ~*~">
+  <meta name="ticker" content="★ WELCOME TO VIBELAND ★ 7-DAY FORECAST AVAILABLE ★ SEARCH ANY CITY ★ POWERED BY OPEN-METEO ★">
+  <meta name="width" content="extra-wide">
+  <meta name="category" content="information">
+  <meta name="label" content="Weather">
   <style>
     .search-container {
       margin-top: 15px;
@@ -179,299 +181,277 @@
     }
   </style>
 </head>
-<body>
-  <div class="container extra-wide">
-    <div class="outer-border">
-      <div class="header">
-        <h1>🌦️ WEATHER FORECAST 🌦️</h1>
-        <p>~*~ Real-time weather data for your location ~*~</p>
+
+<div style="text-align: center; margin-bottom: 20px;">
+  <div class="search-container">
+    <input type="text" id="location-input" placeholder="Enter city name (optional)">
+    <button onclick="searchLocation()">Search</button>
+  </div>
+</div>
+
+<div id="loading" class="loading">
+  Getting your location and weather data...
+</div>
+
+<div id="error" class="error" style="display: none;">
+  <h3>⚠️ Error Loading Weather Data ⚠️</h3>
+  <p id="error-message"></p>
+  <button onclick="loadWeather()">Retry</button>
+</div>
+
+<div id="weather-content" style="display: none;">
+  <div class="current-weather">
+    <div class="current-info">
+      <div class="main-temp">
+        <div class="weather-icon" id="current-icon">🌤️</div>
+        <div class="temp" id="current-temp">--°</div>
+        <div class="description" id="current-description">Loading...</div>
+        <div class="location" id="current-location">Getting location...</div>
       </div>
-
-      <div class="ticker" aria-label="site news">
-        <div class="marquee">★ WELCOME TO VIBELAND ★ 7-DAY FORECAST AVAILABLE ★ SEARCH ANY CITY ★ POWERED BY OPEN-METEO ★</div>
-      </div>
-
-      <div class="content">
-        <div style="text-align: center; margin-bottom: 20px;">
-          <div class="search-container">
-            <input type="text" id="location-input" placeholder="Enter city name (optional)">
-            <button onclick="searchLocation()">Search</button>
-          </div>
+      <div class="weather-details">
+        <div class="detail-item">
+          <div class="label">Feels Like</div>
+          <div class="value" id="feels-like">--°</div>
         </div>
-
-        <div id="loading" class="loading">
-          Getting your location and weather data...
+        <div class="detail-item">
+          <div class="label">Humidity</div>
+          <div class="value" id="humidity">--%</div>
         </div>
-
-        <div id="error" class="error" style="display: none;">
-          <h3>⚠️ Error Loading Weather Data ⚠️</h3>
-          <p id="error-message"></p>
-          <button onclick="loadWeather()">Retry</button>
+        <div class="detail-item">
+          <div class="label">Wind Speed</div>
+          <div class="value" id="wind-speed">-- mph</div>
         </div>
-
-        <div id="weather-content" style="display: none;">
-          <div class="current-weather">
-            <div class="current-info">
-              <div class="main-temp">
-                <div class="weather-icon" id="current-icon">🌤️</div>
-                <div class="temp" id="current-temp">--°</div>
-                <div class="description" id="current-description">Loading...</div>
-                <div class="location" id="current-location">Getting location...</div>
-              </div>
-              <div class="weather-details">
-                <div class="detail-item">
-                  <div class="label">Feels Like</div>
-                  <div class="value" id="feels-like">--°</div>
-                </div>
-                <div class="detail-item">
-                  <div class="label">Humidity</div>
-                  <div class="value" id="humidity">--%</div>
-                </div>
-                <div class="detail-item">
-                  <div class="label">Wind Speed</div>
-                  <div class="value" id="wind-speed">-- mph</div>
-                </div>
-                <div class="detail-item">
-                  <div class="label">Pressure</div>
-                  <div class="value" id="pressure">-- hPa</div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="forecast">
-            <h2>📅 7-Day Forecast</h2>
-            <div class="forecast-grid" id="forecast-grid"></div>
-          </div>
-        </div>
-
-        <hr class="thick">
-
-        <div class="footer">
-          <div><a href="../home">← Back to VIBELAND</a></div>
-          <div>© 1999 VIBELAND - All Rights Reserved</div>
+        <div class="detail-item">
+          <div class="label">Pressure</div>
+          <div class="value" id="pressure">-- hPa</div>
         </div>
       </div>
     </div>
   </div>
 
-  <button class="refresh-btn" onclick="loadWeather()" title="Refresh Weather Data">🔄</button>
+  <div class="forecast">
+    <h2>📅 7-Day Forecast</h2>
+    <div class="forecast-grid" id="forecast-grid"></div>
+  </div>
+</div>
 
-  <script>
-    const WEATHER_API_BASE = "https://api.open-meteo.com/v1";
-    
-    const weatherIcons = {
-      0: "☀️", 1: "☀️", 2: "⛅", 3: "☁️", 45: "🌫️", 48: "🌫️",
-      51: "🌦️", 53: "🌦️", 55: "🌦️", 56: "🌦️", 57: "🌦️", 61: "🌧️", 63: "🌧️", 65: "🌧️",
-      66: "🌧️", 67: "🌧️",
-      71: "❄️", 73: "❄️", 75: "❄️", 77: "❄️", 80: "🌦️", 81: "🌧️", 82: "🌧️",
-      85: "❄️", 86: "❄️", 95: "⛈️", 96: "⛈️", 99: "⛈️"
+<hr class="thick">
+
+<button class="refresh-btn" onclick="loadWeather()" title="Refresh Weather Data">🔄</button>
+
+<script>
+  const WEATHER_API_BASE = "https://api.open-meteo.com/v1";
+
+  const weatherIcons = {
+    0: "☀️", 1: "☀️", 2: "⛅", 3: "☁️", 45: "🌫️", 48: "🌫️",
+    51: "🌦️", 53: "🌦️", 55: "🌦️", 56: "🌦️", 57: "🌦️", 61: "🌧️", 63: "🌧️", 65: "🌧️",
+    66: "🌧️", 67: "🌧️",
+    71: "❄️", 73: "❄️", 75: "❄️", 77: "❄️", 80: "🌦️", 81: "🌧️", 82: "🌧️",
+    85: "❄️", 86: "❄️", 95: "⛈️", 96: "⛈️", 99: "⛈️"
+  };
+
+  function getWeatherIcon(weatherCode) {
+    return weatherIcons[weatherCode] || "🌤️";
+  }
+
+  function getWeatherDescription(weatherCode) {
+    const descriptions = {
+      0: "Clear sky", 1: "Mainly clear", 2: "Partly cloudy", 3: "Overcast",
+      45: "Fog", 48: "Rime fog", 51: "Light drizzle", 53: "Moderate drizzle", 55: "Dense drizzle",
+      56: "Light freezing drizzle", 57: "Dense freezing drizzle",
+      61: "Slight rain", 63: "Moderate rain", 65: "Heavy rain", 66: "Light freezing rain", 67: "Heavy freezing rain",
+      71: "Slight snow", 73: "Moderate snow",
+      75: "Heavy snow", 77: "Snow grains", 80: "Slight rain showers", 81: "Moderate rain showers",
+      82: "Violent rain showers", 85: "Slight snow showers", 86: "Heavy snow showers",
+      95: "Thunderstorm", 96: "Thunderstorm with slight hail", 99: "Thunderstorm with heavy hail"
     };
+    return descriptions[weatherCode] || "Unknown";
+  }
 
-    function getWeatherIcon(weatherCode) {
-      return weatherIcons[weatherCode] || "🌤️";
-    }
+  function celsiusToCelsius(celsius) {
+    return Math.round(celsius);
+  }
 
-    function getWeatherDescription(weatherCode) {
-      const descriptions = {
-        0: "Clear sky", 1: "Mainly clear", 2: "Partly cloudy", 3: "Overcast",
-        45: "Fog", 48: "Rime fog", 51: "Light drizzle", 53: "Moderate drizzle", 55: "Dense drizzle",
-        56: "Light freezing drizzle", 57: "Dense freezing drizzle",
-        61: "Slight rain", 63: "Moderate rain", 65: "Heavy rain", 66: "Light freezing rain", 67: "Heavy freezing rain",
-        71: "Slight snow", 73: "Moderate snow",
-        75: "Heavy snow", 77: "Snow grains", 80: "Slight rain showers", 81: "Moderate rain showers",
-        82: "Violent rain showers", 85: "Slight snow showers", 86: "Heavy snow showers",
-        95: "Thunderstorm", 96: "Thunderstorm with slight hail", 99: "Thunderstorm with heavy hail"
-      };
-      return descriptions[weatherCode] || "Unknown";
-    }
+  function kmhToKmh(kmh) {
+    return Math.round(kmh);
+  }
 
-    function celsiusToCelsius(celsius) {
-      return Math.round(celsius);
-    }
+  function formatForecastDate(dateString) {
+    const date = new Date(dateString + "T00:00:00");
+    const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    return days[date.getDay()];
+  }
 
-    function kmhToKmh(kmh) {
-      return Math.round(kmh);
-    }
+  const DEFAULT_LOCATION = {
+    lat: 40.7128,
+    lon: -74.0060,
+    name: "New York City"
+  };
 
-    function formatForecastDate(dateString) {
-      const date = new Date(dateString + "T00:00:00");
-      const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-      return days[date.getDay()];
-    }
-
-    const DEFAULT_LOCATION = {
-      lat: 40.7128,
-      lon: -74.0060,
-      name: "New York City"
-    };
-
-    function getCurrentLocation() {
-      return new Promise((resolve, reject) => {
-        if (!navigator.geolocation) {
-          console.log("Geolocation not supported, using default location");
-          resolve(DEFAULT_LOCATION);
-          return;
-        }
-
-        navigator.geolocation.getCurrentPosition(
-          (position) => {
-            resolve({
-              lat: position.coords.latitude,
-              lon: position.coords.longitude,
-              name: "Your Location"
-            });
-          },
-          (error) => {
-            console.log("Geolocation failed, using default location:", error.message);
-            resolve(DEFAULT_LOCATION);
-          },
-          {
-            enableHighAccuracy: false,
-            timeout: 5000,
-            maximumAge: 300000
-          }
-        );
-      });
-    }
-
-    async function fetchWeatherData(lat, lon) {
-      const url = `${WEATHER_API_BASE}/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,relative_humidity_2m,pressure_msl,weather_code,wind_speed_10m&daily=weathercode,temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max&timezone=auto`;
-      
-      try {
-        const response = await fetch(url);
-        if (!response.ok) {
-          throw new Error(`Weather API error: ${response.status}`);
-        }
-        return await response.json();
-      } catch (error) {
-        throw new Error(`Failed to fetch weather data: ${error.message}`);
-      }
-    }
-
-    function displayCurrentWeather(weatherData, locationName = "Unknown Location") {
-      const current = weatherData.current;
-
-      document.getElementById("current-icon").textContent = getWeatherIcon(current.weather_code);
-      document.getElementById("current-temp").textContent = `${celsiusToCelsius(current.temperature_2m)}°C`;
-      document.getElementById("current-description").textContent = getWeatherDescription(current.weather_code);
-      document.getElementById("current-location").textContent = locationName;
-
-      document.getElementById("feels-like").textContent = `${celsiusToCelsius(current.apparent_temperature)}°C`;
-      document.getElementById("humidity").textContent = `${Math.round(current.relative_humidity_2m)}%`;
-      document.getElementById("wind-speed").textContent = `${kmhToKmh(current.wind_speed_10m)} km/h`;
-      document.getElementById("pressure").textContent = `${Math.round(current.pressure_msl)} hPa`;
-    }
-
-    function displayForecast(weatherData) {
-      const forecastGrid = document.getElementById("forecast-grid");
-      forecastGrid.innerHTML = "";
-
-      const daily = weatherData.daily;
-      
-      for (let i = 0; i < Math.min(7, daily.time.length); i++) {
-        const dayElement = document.createElement("div");
-        dayElement.className = "forecast-day";
-        dayElement.innerHTML = `
-          <div class="day">${formatForecastDate(daily.time[i])}</div>
-          <div class="weather-icon">${getWeatherIcon(daily.weathercode[i])}</div>
-          <div class="temp">${celsiusToCelsius(daily.temperature_2m_max[i])}°/${celsiusToCelsius(daily.temperature_2m_min[i])}°</div>
-          <div class="description">${getWeatherDescription(daily.weathercode[i])}</div>
-        `;
-        forecastGrid.appendChild(dayElement);
-      }
-    }
-
-    function showError(message) {
-      document.getElementById("loading").style.display = "none";
-      document.getElementById("weather-content").style.display = "none";
-      document.getElementById("error").style.display = "block";
-      document.getElementById("error-message").textContent = message;
-    }
-
-    function showWeatherContent() {
-      document.getElementById("loading").style.display = "none";
-      document.getElementById("error").style.display = "none";
-      document.getElementById("weather-content").style.display = "block";
-    }
-
-    // The searched city, or null for the visitor's own location; refresh/retry reload whatever is shown
-    let selectedLocation = null;
-    // Incremented per load so a slower, older request cannot overwrite a newer one
-    let loadId = 0;
-
-    async function searchLocation() {
-      const cityName = document.getElementById("location-input").value.trim();
-      if (!cityName) {
-        alert("Please enter a city name");
+  function getCurrentLocation() {
+    return new Promise((resolve, reject) => {
+      if (!navigator.geolocation) {
+        console.log("Geolocation not supported, using default location");
+        resolve(DEFAULT_LOCATION);
         return;
       }
 
-      const id = ++loadId;
-      try {
-        document.getElementById("loading").style.display = "block";
-        document.getElementById("weather-content").style.display = "none";
-        document.getElementById("error").style.display = "none";
-
-        const geocodeUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(cityName)}&count=1&language=en&format=json`;
-        const geocodeResponse = await fetch(geocodeUrl);
-        const geocodeData = await geocodeResponse.json();
-        if (id !== loadId) return;
-
-        if (geocodeData.results && geocodeData.results.length > 0) {
-          const result = geocodeData.results[0];
-          selectedLocation = {
-            lat: result.latitude,
-            lon: result.longitude,
-            name: `${result.name}, ${result.country}`
-          };
-          await loadWeather();
-        } else {
-          showError(`City "${cityName}" not found. Please try a different city name.`);
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          resolve({
+            lat: position.coords.latitude,
+            lon: position.coords.longitude,
+            name: "Your Location"
+          });
+        },
+        (error) => {
+          console.log("Geolocation failed, using default location:", error.message);
+          resolve(DEFAULT_LOCATION);
+        },
+        {
+          enableHighAccuracy: false,
+          timeout: 5000,
+          maximumAge: 300000
         }
-      } catch (error) {
-        if (id !== loadId) return;
-        console.error("Location search error:", error);
-        showError(`Error searching for "${cityName}": ${error.message}`);
-      }
-    }
-
-    async function loadWeather() {
-      const id = ++loadId;
-      try {
-        document.getElementById("loading").style.display = "block";
-        document.getElementById("weather-content").style.display = "none";
-        document.getElementById("error").style.display = "none";
-
-        const location = selectedLocation || await getCurrentLocation();
-        const weatherData = await fetchWeatherData(location.lat, location.lon);
-        if (id !== loadId) return;
-
-        displayCurrentWeather(weatherData, location.name);
-        displayForecast(weatherData);
-        showWeatherContent();
-
-      } catch (error) {
-        if (id !== loadId) return;
-        console.error("Weather loading error:", error);
-        showError(error.message);
-      }
-    }
-
-    document.getElementById("location-input").addEventListener("keydown", (event) => {
-      if (event.key === "Enter") searchLocation();
+      );
     });
+  }
 
-    document.addEventListener("DOMContentLoaded", () => {
+  async function fetchWeatherData(lat, lon) {
+    const url = `${WEATHER_API_BASE}/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,relative_humidity_2m,pressure_msl,weather_code,wind_speed_10m&daily=weathercode,temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max&timezone=auto`;
+
+    try {
+      const response = await fetch(url);
+      if (!response.ok) {
+        throw new Error(`Weather API error: ${response.status}`);
+      }
+      return await response.json();
+    } catch (error) {
+      throw new Error(`Failed to fetch weather data: ${error.message}`);
+    }
+  }
+
+  function displayCurrentWeather(weatherData, locationName = "Unknown Location") {
+    const current = weatherData.current;
+
+    document.getElementById("current-icon").textContent = getWeatherIcon(current.weather_code);
+    document.getElementById("current-temp").textContent = `${celsiusToCelsius(current.temperature_2m)}°C`;
+    document.getElementById("current-description").textContent = getWeatherDescription(current.weather_code);
+    document.getElementById("current-location").textContent = locationName;
+
+    document.getElementById("feels-like").textContent = `${celsiusToCelsius(current.apparent_temperature)}°C`;
+    document.getElementById("humidity").textContent = `${Math.round(current.relative_humidity_2m)}%`;
+    document.getElementById("wind-speed").textContent = `${kmhToKmh(current.wind_speed_10m)} km/h`;
+    document.getElementById("pressure").textContent = `${Math.round(current.pressure_msl)} hPa`;
+  }
+
+  function displayForecast(weatherData) {
+    const forecastGrid = document.getElementById("forecast-grid");
+    forecastGrid.innerHTML = "";
+
+    const daily = weatherData.daily;
+
+    for (let i = 0; i < Math.min(7, daily.time.length); i++) {
+      const dayElement = document.createElement("div");
+      dayElement.className = "forecast-day";
+      dayElement.innerHTML = `
+        <div class="day">${formatForecastDate(daily.time[i])}</div>
+        <div class="weather-icon">${getWeatherIcon(daily.weathercode[i])}</div>
+        <div class="temp">${celsiusToCelsius(daily.temperature_2m_max[i])}°/${celsiusToCelsius(daily.temperature_2m_min[i])}°</div>
+        <div class="description">${getWeatherDescription(daily.weathercode[i])}</div>
+      `;
+      forecastGrid.appendChild(dayElement);
+    }
+  }
+
+  function showError(message) {
+    document.getElementById("loading").style.display = "none";
+    document.getElementById("weather-content").style.display = "none";
+    document.getElementById("error").style.display = "block";
+    document.getElementById("error-message").textContent = message;
+  }
+
+  function showWeatherContent() {
+    document.getElementById("loading").style.display = "none";
+    document.getElementById("error").style.display = "none";
+    document.getElementById("weather-content").style.display = "block";
+  }
+
+  // The searched city, or null for the visitor's own location; refresh/retry reload whatever is shown
+  let selectedLocation = null;
+  // Incremented per load so a slower, older request cannot overwrite a newer one
+  let loadId = 0;
+
+  async function searchLocation() {
+    const cityName = document.getElementById("location-input").value.trim();
+    if (!cityName) {
+      alert("Please enter a city name");
+      return;
+    }
+
+    const id = ++loadId;
+    try {
+      document.getElementById("loading").style.display = "block";
+      document.getElementById("weather-content").style.display = "none";
+      document.getElementById("error").style.display = "none";
+
+      const geocodeUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(cityName)}&count=1&language=en&format=json`;
+      const geocodeResponse = await fetch(geocodeUrl);
+      const geocodeData = await geocodeResponse.json();
+      if (id !== loadId) return;
+
+      if (geocodeData.results && geocodeData.results.length > 0) {
+        const result = geocodeData.results[0];
+        selectedLocation = {
+          lat: result.latitude,
+          lon: result.longitude,
+          name: `${result.name}, ${result.country}`
+        };
+        await loadWeather();
+      } else {
+        showError(`City "${cityName}" not found. Please try a different city name.`);
+      }
+    } catch (error) {
+      if (id !== loadId) return;
+      console.error("Location search error:", error);
+      showError(`Error searching for "${cityName}": ${error.message}`);
+    }
+  }
+
+  async function loadWeather() {
+    const id = ++loadId;
+    try {
+      document.getElementById("loading").style.display = "block";
+      document.getElementById("weather-content").style.display = "none";
+      document.getElementById("error").style.display = "none";
+
+      const location = selectedLocation || await getCurrentLocation();
+      const weatherData = await fetchWeatherData(location.lat, location.lon);
+      if (id !== loadId) return;
+
+      displayCurrentWeather(weatherData, location.name);
+      displayForecast(weatherData);
+      showWeatherContent();
+
+    } catch (error) {
+      if (id !== loadId) return;
+      console.error("Weather loading error:", error);
+      showError(error.message);
+    }
+  }
+
+  document.getElementById("location-input").addEventListener("keydown", (event) => {
+    if (event.key === "Enter") searchLocation();
+  });
+
+  document.addEventListener("DOMContentLoaded", () => {
+    loadWeather();
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.key === "r") {
+      event.preventDefault();
       loadWeather();
-    });
-
-    document.addEventListener("keydown", (event) => {
-      if ((event.ctrlKey || event.metaKey) && event.key === "r") {
-        event.preventDefault();
-        loadWeather();
-      }
-    });
-  </script>
-</body>
-</html>
+    }
+  });
+</script>

@@ -1,10 +1,11 @@
-<!DOCTYPE html>
-<html lang="en">
-
 <head>
-  <meta charset="UTF-8">
   <title>VIBELAND - FreeCell</title>
-  <link rel="stylesheet" type="text/css" href="../assets/styles.css">
+  <meta name="heading" content="🃏 FREECELL 🃏">
+  <meta name="tagline" content="~*~ Classic Card Challenge ~*~">
+  <meta name="ticker" content="★ WELCOME TO VIBELAND ★ STRATEGY CARD GAME ★ USE FREE CELLS WISELY ★">
+  <meta name="width" content="wide">
+  <meta name="category" content="games">
+  <meta name="label" content="Freecell">
   <link rel="stylesheet" type="text/css" href="../assets/cards.css">
   <style>
     /* FreeCell game area - Windows 98/XP style */
@@ -245,734 +246,711 @@
   </style>
 </head>
 
-<body>
-  <div class="container wide">
-    <div class="outer-border">
-      <div class="header">
-        <h1>🃏 FREECELL 🃏</h1>
-        <p>~*~ Classic Card Challenge ~*~</p>
-      </div>
-
-      <div class="ticker" aria-label="site news">
-        <div class="marquee">★ WELCOME TO VIBELAND ★ STRATEGY CARD GAME ★ USE FREE CELLS WISELY ★</div>
-      </div>
-
-      <div class="content">
-        <div class="freecell-game">
-          <div id="victory-overlay">
-            <div id="victory-message">
-              Congratulations!<br>You've won FreeCell!
-              <br><br>
-              <button class="button" onclick="window.location.reload()">Play Again</button>
-            </div>
-          </div>
-          <div id="game-container">
-            <div id="title-bar">
-              FreeCell
-            </div>
-            <div id="info-bar">
-              <div>
-                <button class="button" id="new-game-btn">New Game</button>
-                <span id="game-number-label">Game #: <span id="game-number"></span></span>
-              </div>
-              <div>
-                <span id="move-count-label">Moves: <span id="move-count">0</span></span>
-                <span style="margin-left:20px;">Time: <span id="timer">0:00</span></span>
-              </div>
-            </div>
-            <div id="top-row">
-              <div class="cells-group" id="freecells">
-                <!-- Freecells inserted here -->
-              </div>
-              <div class="cells-group" id="foundations">
-                <!-- Foundations inserted here -->
-              </div>
-            </div>
-            <div id="tableau-row">
-              <!-- Tableau columns inserted here -->
-            </div>
-          </div>
-        </div>
-
-        <hr class="thick">
-
-        <div class="footer">
-          <div><a href="../home">← Back to VIBELAND</a></div>
-          <div>© 1999 VIBELAND - All Rights Reserved</div>
-        </div>
-      </div>
+<div class="freecell-game">
+  <div id="victory-overlay">
+    <div id="victory-message">
+      Congratulations!<br>You've won FreeCell!
+      <br><br>
+      <button class="button" onclick="window.location.reload()">Play Again</button>
     </div>
   </div>
-  <script src="../assets/cards.js"></script>
-  <script>
-    /*
-      FreeCell Windows-Style Implementation
-      By JackWithOneEye (2024)
-      - Drag & drop, click-to-move, and auto-move support.
-      - Game numbers match the original Windows FreeCell (deal algorithm).
-      - Single file, extensively commented.
-    */
+  <div id="game-container">
+    <div id="title-bar">
+      FreeCell
+    </div>
+    <div id="info-bar">
+      <div>
+        <button class="button" id="new-game-btn">New Game</button>
+        <span id="game-number-label">Game #: <span id="game-number"></span></span>
+      </div>
+      <div>
+        <span id="move-count-label">Moves: <span id="move-count">0</span></span>
+        <span style="margin-left:20px;">Time: <span id="timer">0:00</span></span>
+      </div>
+    </div>
+    <div id="top-row">
+      <div class="cells-group" id="freecells">
+        <!-- Freecells inserted here -->
+      </div>
+      <div class="cells-group" id="foundations">
+        <!-- Foundations inserted here -->
+      </div>
+    </div>
+    <div id="tableau-row">
+      <!-- Tableau columns inserted here -->
+    </div>
+  </div>
+</div>
 
-    /** ---- CONSTANTS ---- **/
-    const SUITS = [
-      {name: 'Spades', symbol: '♠', color: 'black', foundationClass: 'suit-0'},
-      {name: 'Hearts', symbol: '♥', color: 'red', foundationClass: 'suit-1'},
-      {name: 'Clubs', symbol: '♣', color: 'black', foundationClass: 'suit-2'},
-      {name: 'Diamonds', symbol: '♦', color: 'red', foundationClass: 'suit-3'},
-    ];
-    const RANKS = [null, 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
-    const FOUNDATION_PLACEHOLDER = ['♠', '♥', '♣', '♦'];
-    const NUM_FREECELLS = 4;
-    const NUM_FOUNDATIONS = 4;
-    const NUM_TABLEAU = 8;
-    const CARDS_IN_DECK = 52;
+<hr class="thick">
 
-    /** ---- GAME STATE ---- **/
-    let gameNumber = 1941; // Default game number (classic)
-    let deck = [];
-    let tableau = [];      // Array of 8 columns, each is an array of card objects
-    let freecells = [];    // Array of 4, each is a card or null
-    let foundations = [[], [], [], []]; // Each is a stack of card objects
-    let moveCount = 0;
-    let gameStartTime = null;
-    let timerInterval = null;
-    let selectedCards = null; // {cards: Card[], from: {type, idx}, origPos}
-    let dragOffset = {x: 0, y: 0};
-    let dragging = false;
-    let victory = false;
+<script src="../assets/cards.js"></script>
+<script>
+  /*
+    FreeCell Windows-Style Implementation
+    By JackWithOneEye (2024)
+    - Drag & drop, click-to-move, and auto-move support.
+    - Game numbers match the original Windows FreeCell (deal algorithm).
+    - Single file, extensively commented.
+  */
 
-    /** ---- CARD OBJECT ---- **/
-    function makeCard(id) {
-      // id: 0..51 (0=AS, 1=2S... 12=KS, 13=AH, ..., 51=KD)
-      let suit = Math.floor(id / 13);
-      let rank = id % 13 + 1;
-      return {
-        id, suit, rank,
-        color: SUITS[suit].color,
-        code: RANKS[rank] + SUITS[suit].symbol,
-        draggable: true,
-        // Used for animation
-        dom: null,
-      };
+  /** ---- CONSTANTS ---- **/
+  const SUITS = [
+    {name: 'Spades', symbol: '♠', color: 'black', foundationClass: 'suit-0'},
+    {name: 'Hearts', symbol: '♥', color: 'red', foundationClass: 'suit-1'},
+    {name: 'Clubs', symbol: '♣', color: 'black', foundationClass: 'suit-2'},
+    {name: 'Diamonds', symbol: '♦', color: 'red', foundationClass: 'suit-3'},
+  ];
+  const RANKS = [null, 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+  const FOUNDATION_PLACEHOLDER = ['♠', '♥', '♣', '♦'];
+  const NUM_FREECELLS = 4;
+  const NUM_FOUNDATIONS = 4;
+  const NUM_TABLEAU = 8;
+  const CARDS_IN_DECK = 52;
+
+  /** ---- GAME STATE ---- **/
+  let gameNumber = 1941; // Default game number (classic)
+  let deck = [];
+  let tableau = [];      // Array of 8 columns, each is an array of card objects
+  let freecells = [];    // Array of 4, each is a card or null
+  let foundations = [[], [], [], []]; // Each is a stack of card objects
+  let moveCount = 0;
+  let gameStartTime = null;
+  let timerInterval = null;
+  let selectedCards = null; // {cards: Card[], from: {type, idx}, origPos}
+  let dragOffset = {x: 0, y: 0};
+  let dragging = false;
+  let victory = false;
+
+  /** ---- CARD OBJECT ---- **/
+  function makeCard(id) {
+    // id: 0..51 (0=AS, 1=2S... 12=KS, 13=AH, ..., 51=KD)
+    let suit = Math.floor(id / 13);
+    let rank = id % 13 + 1;
+    return {
+      id, suit, rank,
+      color: SUITS[suit].color,
+      code: RANKS[rank] + SUITS[suit].symbol,
+      draggable: true,
+      // Used for animation
+      dom: null,
+    };
+  }
+
+  /** ---- WINDOWS FREECELL DEAL ALGORITHM ---- **/
+  function dealDeckFromGameNumber(n) {
+    // Matches Windows FreeCell, which uses a known deal algorithm (see: https://www.solitairelaboratory.com/fcfaq.html)
+    // Uses a fixed deck order, permuted using a linear congruential generator
+    const deck = [];
+    for (let i = 0; i < 52; ++i) deck[i] = i;
+    let seed = n;
+    if (seed < 1 || seed > 32000 || isNaN(seed)) seed = Math.floor(Math.random() * 30000) + 1;
+
+    // LCG parameters (Windows implementation)
+    let state = seed;
+    function nextRand() {
+      state = (214013 * state + 2531011) & 0x7FFFFFFF;
+      return (state >> 16) & 0x7FFF;
     }
+    // Shuffle algorithm
+    for (let i = 51; i > 0; --i) {
+      let j = nextRand() % (i + 1);
+      [deck[i], deck[j]] = [deck[j], deck[i]];
+    }
+    // Windows deals the picked cards from the end of the array, and numbers cards rank-major in C, D, H, S order
+    const MS_SUIT_TO_SUIT = [2, 3, 1, 0]; // Clubs, Diamonds, Hearts, Spades -> SUITS index
+    return deck.reverse().map(c => MS_SUIT_TO_SUIT[c % 4] * 13 + Math.floor(c / 4));
+  }
 
-    /** ---- WINDOWS FREECELL DEAL ALGORITHM ---- **/
-    function dealDeckFromGameNumber(n) {
-      // Matches Windows FreeCell, which uses a known deal algorithm (see: https://www.solitairelaboratory.com/fcfaq.html)
-      // Uses a fixed deck order, permuted using a linear congruential generator
-      const deck = [];
-      for (let i = 0; i < 52; ++i) deck[i] = i;
-      let seed = n;
-      if (seed < 1 || seed > 32000 || isNaN(seed)) seed = Math.floor(Math.random() * 30000) + 1;
+  /** ---- DOM CREATION ---- **/
 
-      // LCG parameters (Windows implementation)
-      let state = seed;
-      function nextRand() {
-        state = (214013 * state + 2531011) & 0x7FFFFFFF;
-        return (state >> 16) & 0x7FFF;
+  function createTopCells() {
+    // FreeCells and Foundations
+    const freecellDiv = document.getElementById('freecells');
+    const foundationDiv = document.getElementById('foundations');
+    freecellDiv.innerHTML = '';
+    foundationDiv.innerHTML = '';
+    for (let i = 0; i < NUM_FREECELLS; ++i) {
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      cell.dataset.idx = i;
+      cell.addEventListener('mouseup', onCellMouseUp);
+      freecellDiv.appendChild(cell);
+    }
+    for (let i = 0; i < NUM_FOUNDATIONS; ++i) {
+      const foundation = document.createElement('div');
+      foundation.className = 'foundation ' + SUITS[i].foundationClass;
+      foundation.dataset.idx = i;
+      foundation.innerHTML = `<span class="suit-placeholder">${FOUNDATION_PLACEHOLDER[i]}</span>`;
+      foundation.addEventListener('mouseup', onFoundationMouseUp);
+      foundationDiv.appendChild(foundation);
+    }
+  }
+
+  function createTableau() {
+    // 8 tableau columns
+    const tabRow = document.getElementById('tableau-row');
+    tabRow.innerHTML = '';
+    for (let i = 0; i < NUM_TABLEAU; ++i) {
+      const tab = document.createElement('div');
+      tab.className = 'tableau';
+      tab.dataset.idx = i;
+      tab.addEventListener('mouseup', onTableauMouseUp);
+      tabRow.appendChild(tab);
+    }
+  }
+
+  /** ---- RENDERING ---- **/
+  function render() {
+    // Render freecells
+    const freecellDivs = document.querySelectorAll('.cell');
+    for (let i = 0; i < NUM_FREECELLS; ++i) {
+      let cell = freecellDivs[i];
+      cell.innerHTML = '';
+      if (freecells[i]) {
+        const cardDiv = renderCard(freecells[i], {location: {type: 'freecell', idx: i}});
+        cell.appendChild(cardDiv);
       }
-      // Shuffle algorithm
-      for (let i = 51; i > 0; --i) {
-        let j = nextRand() % (i + 1);
-        [deck[i], deck[j]] = [deck[j], deck[i]];
-      }
-      // Windows deals the picked cards from the end of the array, and numbers cards rank-major in C, D, H, S order
-      const MS_SUIT_TO_SUIT = [2, 3, 1, 0]; // Clubs, Diamonds, Hearts, Spades -> SUITS index
-      return deck.reverse().map(c => MS_SUIT_TO_SUIT[c % 4] * 13 + Math.floor(c / 4));
     }
-
-    /** ---- DOM CREATION ---- **/
-
-    function createTopCells() {
-      // FreeCells and Foundations
-      const freecellDiv = document.getElementById('freecells');
-      const foundationDiv = document.getElementById('foundations');
-      freecellDiv.innerHTML = '';
-      foundationDiv.innerHTML = '';
-      for (let i = 0; i < NUM_FREECELLS; ++i) {
-        const cell = document.createElement('div');
-        cell.className = 'cell';
-        cell.dataset.idx = i;
-        cell.addEventListener('mouseup', onCellMouseUp);
-        freecellDiv.appendChild(cell);
-      }
-      for (let i = 0; i < NUM_FOUNDATIONS; ++i) {
-        const foundation = document.createElement('div');
-        foundation.className = 'foundation ' + SUITS[i].foundationClass;
-        foundation.dataset.idx = i;
-        foundation.innerHTML = `<span class="suit-placeholder">${FOUNDATION_PLACEHOLDER[i]}</span>`;
-        foundation.addEventListener('mouseup', onFoundationMouseUp);
-        foundationDiv.appendChild(foundation);
-      }
-    }
-
-    function createTableau() {
-      // 8 tableau columns
-      const tabRow = document.getElementById('tableau-row');
-      tabRow.innerHTML = '';
-      for (let i = 0; i < NUM_TABLEAU; ++i) {
-        const tab = document.createElement('div');
-        tab.className = 'tableau';
-        tab.dataset.idx = i;
-        tab.addEventListener('mouseup', onTableauMouseUp);
-        tabRow.appendChild(tab);
-      }
-    }
-
-    /** ---- RENDERING ---- **/
-    function render() {
-      // Render freecells
-      const freecellDivs = document.querySelectorAll('.cell');
-      for (let i = 0; i < NUM_FREECELLS; ++i) {
-        let cell = freecellDivs[i];
-        cell.innerHTML = '';
-        if (freecells[i]) {
-          const cardDiv = renderCard(freecells[i], {location: {type: 'freecell', idx: i}});
-          cell.appendChild(cardDiv);
-        }
-      }
-      // Render foundations
-      const foundationDivs = document.querySelectorAll('.foundation');
-      for (let i = 0; i < NUM_FOUNDATIONS; ++i) {
-        let foundation = foundationDivs[i];
-        foundation.innerHTML = '';
-        if (foundations[i].length > 0) {
-          const topCard = foundations[i][foundations[i].length - 1];
-          const cardDiv = renderCard(topCard, {location: {type: 'foundation', idx: i}});
-          foundation.appendChild(cardDiv);
-        } else {
-          // Empty, show faded suit
-          foundation.innerHTML = `<span class="suit-placeholder">${FOUNDATION_PLACEHOLDER[i]}</span>`;
-        }
-      }
-      // Render tableau columns
-      const tabDivs = document.querySelectorAll('.tableau');
-      for (let i = 0; i < NUM_TABLEAU; ++i) {
-        let tab = tabDivs[i];
-        tab.innerHTML = '';
-        let col = tableau[i];
-        for (let j = 0; j < col.length; ++j) {
-          let card = col[j];
-          let cardDiv = renderCard(card, {
-            location: {type: 'tableau', idx: i, pos: j},
-            stacked: j > 0,
-          });
-          // Stacked cards are offset downward
-          cardDiv.style.position = 'absolute';
-          cardDiv.style.top = (j * 28) + 'px';
-          cardDiv.style.left = '2px';
-          tab.appendChild(cardDiv);
-        }
-        // Grow the column so long stacks are not clipped by the game container
-        tab.style.minHeight = Math.max(400, (col.length - 1) * 28 + 98) + "px";
-      }
-      // Move counter, timer, game number
-      document.getElementById('move-count').textContent = moveCount;
-      document.getElementById('game-number').textContent = gameNumber;
-    }
-
-    /**
-     * Returns a div representing a card.
-     * @param {Object} card - Card data.
-     * @param {Object} opts - {location, stacked}
-     */
-    function renderCard(card, opts = {}) {
-      const div = document.createElement('div');
-      div.className = 'card faceup ' + (card.color === 'red' ? 'red' : 'black');
-      div.dataset.cardid = card.id;
-      if (selectedCards && selectedCards.cards[0].id === card.id) div.classList.add('selected');
-      div.draggable = true;
-      // Event handlers for drag/drop/mouse
-      div.addEventListener('mousedown', onCardMouseDown);
-      div.addEventListener('touchstart', onCardTouchStart, {passive: false});
-      div.addEventListener('dblclick', onCardDoubleClick);
-
-      div.innerHTML = cardFaceHTML(RANKS[card.rank], SUITS[card.suit].symbol, 'pixel');
-      card.dom = div; // Save for animation
-      return div;
-    }
-
-    /** ---- GAME INITIALIZATION ---- **/
-    function startNewGame(n) {
-      // Prepare new game state
-      gameNumber = n || generateRandomGameNumber();
-      deck = dealDeckFromGameNumber(gameNumber).map(makeCard);
-      tableau = [[], [], [], [], [], [], [], []];
-      freecells = [null, null, null, null];
-      foundations = [[], [], [], []];
-      moveCount = 0;
-      selectedCards = null;
-      victory = false;
-      stopTimer();
-      startTimer();
-      // Deal cards (8 columns, leftmost gets 7 cards)
-      for (let i = 0; i < deck.length; ++i) {
-        tableau[i % 8].push(deck[i]);
-      }
-      render();
-      hideVictory();
-    }
-
-    function generateRandomGameNumber() {
-      // Random number in Windows FreeCell's range
-      return Math.floor(Math.random() * 30000) + 1;
-    }
-
-    /** ---- TIMER ---- **/
-    function startTimer() {
-      gameStartTime = Date.now();
-      timerInterval = setInterval(updateTimer, 1000);
-      updateTimer();
-    }
-    function stopTimer() {
-      if (timerInterval) clearInterval(timerInterval);
-      timerInterval = null;
-    }
-    function updateTimer() {
-      let secs = Math.floor((Date.now() - gameStartTime) / 1000);
-      let m = Math.floor(secs / 60), s = (secs % 60);
-      document.getElementById('timer').textContent = `${m}:${s.toString().padStart(2, '0')}`;
-    }
-
-    /** ---- EVENT HANDLERS ---- **/
-
-    function onCardMouseDown(e) {
-      if (victory) return;
-      e.preventDefault();
-      e.stopPropagation();
-      // A card selected by an earlier click is waiting for a destination; the click handler handles this card
-      if (selectedCards) return;
-      const cardId = +this.dataset.cardid;
-      let loc = findCardLocation(cardId);
-      if (!loc) return;
-      // For tableau, allow moving stacks
-      let movingCards;
-      if (loc.type === 'tableau') {
-        let col = tableau[loc.idx];
-        let idx = loc.pos;
-        movingCards = col.slice(idx);
-        if (!canMoveStack(movingCards, loc.idx)) return;
-      } else if (loc.type === 'freecell') {
-        movingCards = [freecells[loc.idx]];
+    // Render foundations
+    const foundationDivs = document.querySelectorAll('.foundation');
+    for (let i = 0; i < NUM_FOUNDATIONS; ++i) {
+      let foundation = foundationDivs[i];
+      foundation.innerHTML = '';
+      if (foundations[i].length > 0) {
+        const topCard = foundations[i][foundations[i].length - 1];
+        const cardDiv = renderCard(topCard, {location: {type: 'foundation', idx: i}});
+        foundation.appendChild(cardDiv);
       } else {
-        // Foundation: cannot move from foundation in FreeCell
-        return;
+        // Empty, show faded suit
+        foundation.innerHTML = `<span class="suit-placeholder">${FOUNDATION_PLACEHOLDER[i]}</span>`;
       }
-      selectedCards = {
-        cards: movingCards,
-        from: loc,
-        origPos: {x: e.clientX, y: e.clientY},
-        dragElem: null,
-        offset: {x: 0, y: 0}
-      };
-      // Highlight
-      highlightSelectedCards(true);
+    }
+    // Render tableau columns
+    const tabDivs = document.querySelectorAll('.tableau');
+    for (let i = 0; i < NUM_TABLEAU; ++i) {
+      let tab = tabDivs[i];
+      tab.innerHTML = '';
+      let col = tableau[i];
+      for (let j = 0; j < col.length; ++j) {
+        let card = col[j];
+        let cardDiv = renderCard(card, {
+          location: {type: 'tableau', idx: i, pos: j},
+          stacked: j > 0,
+        });
+        // Stacked cards are offset downward
+        cardDiv.style.position = 'absolute';
+        cardDiv.style.top = (j * 28) + 'px';
+        cardDiv.style.left = '2px';
+        tab.appendChild(cardDiv);
+      }
+      // Grow the column so long stacks are not clipped by the game container
+      tab.style.minHeight = Math.max(400, (col.length - 1) * 28 + 98) + "px";
+    }
+    // Move counter, timer, game number
+    document.getElementById('move-count').textContent = moveCount;
+    document.getElementById('game-number').textContent = gameNumber;
+  }
+
+  /**
+   * Returns a div representing a card.
+   * @param {Object} card - Card data.
+   * @param {Object} opts - {location, stacked}
+   */
+  function renderCard(card, opts = {}) {
+    const div = document.createElement('div');
+    div.className = 'card faceup ' + (card.color === 'red' ? 'red' : 'black');
+    div.dataset.cardid = card.id;
+    if (selectedCards && selectedCards.cards[0].id === card.id) div.classList.add('selected');
+    div.draggable = true;
+    // Event handlers for drag/drop/mouse
+    div.addEventListener('mousedown', onCardMouseDown);
+    div.addEventListener('touchstart', onCardTouchStart, {passive: false});
+    div.addEventListener('dblclick', onCardDoubleClick);
+
+    div.innerHTML = cardFaceHTML(RANKS[card.rank], SUITS[card.suit].symbol, 'pixel');
+    card.dom = div; // Save for animation
+    return div;
+  }
+
+  /** ---- GAME INITIALIZATION ---- **/
+  function startNewGame(n) {
+    // Prepare new game state
+    gameNumber = n || generateRandomGameNumber();
+    deck = dealDeckFromGameNumber(gameNumber).map(makeCard);
+    tableau = [[], [], [], [], [], [], [], []];
+    freecells = [null, null, null, null];
+    foundations = [[], [], [], []];
+    moveCount = 0;
+    selectedCards = null;
+    victory = false;
+    stopTimer();
+    startTimer();
+    // Deal cards (8 columns, leftmost gets 7 cards)
+    for (let i = 0; i < deck.length; ++i) {
+      tableau[i % 8].push(deck[i]);
+    }
+    render();
+    hideVictory();
+  }
+
+  function generateRandomGameNumber() {
+    // Random number in Windows FreeCell's range
+    return Math.floor(Math.random() * 30000) + 1;
+  }
+
+  /** ---- TIMER ---- **/
+  function startTimer() {
+    gameStartTime = Date.now();
+    timerInterval = setInterval(updateTimer, 1000);
+    updateTimer();
+  }
+  function stopTimer() {
+    if (timerInterval) clearInterval(timerInterval);
+    timerInterval = null;
+  }
+  function updateTimer() {
+    let secs = Math.floor((Date.now() - gameStartTime) / 1000);
+    let m = Math.floor(secs / 60), s = (secs % 60);
+    document.getElementById('timer').textContent = `${m}:${s.toString().padStart(2, '0')}`;
+  }
+
+  /** ---- EVENT HANDLERS ---- **/
+
+  function onCardMouseDown(e) {
+    if (victory) return;
+    e.preventDefault();
+    e.stopPropagation();
+    // A card selected by an earlier click is waiting for a destination; the click handler handles this card
+    if (selectedCards) return;
+    const cardId = +this.dataset.cardid;
+    let loc = findCardLocation(cardId);
+    if (!loc) return;
+    // For tableau, allow moving stacks
+    let movingCards;
+    if (loc.type === 'tableau') {
+      let col = tableau[loc.idx];
+      let idx = loc.pos;
+      movingCards = col.slice(idx);
+      if (!canMoveStack(movingCards, loc.idx)) return;
+    } else if (loc.type === 'freecell') {
+      movingCards = [freecells[loc.idx]];
+    } else {
+      // Foundation: cannot move from foundation in FreeCell
+      return;
+    }
+    selectedCards = {
+      cards: movingCards,
+      from: loc,
+      origPos: {x: e.clientX, y: e.clientY},
+      dragElem: null,
+      offset: {x: 0, y: 0}
+    };
+    // Highlight
+    highlightSelectedCards(true);
+    // Start drag
+    document.addEventListener('mousemove', onDocumentMouseMove);
+    document.addEventListener('mouseup', onDocumentMouseUp);
+  }
+
+  function onCardTouchStart(e) {
+    if (victory) return;
+    if (e.touches.length > 1) return;
+    e.preventDefault();
+    const touch = e.touches[0];
+    onCardMouseDown.call(this, {clientX: touch.clientX, clientY: touch.clientY, preventDefault() { }, stopPropagation() { }, button: 0});
+    document.addEventListener('touchmove', onDocumentTouchMove, {passive: false});
+    document.addEventListener('touchend', onDocumentTouchEnd, {passive: false});
+  }
+
+  function onDocumentMouseMove(e) {
+    if (!selectedCards) return;
+    e.preventDefault();
+    if (!dragging) {
       // Start drag
-      document.addEventListener('mousemove', onDocumentMouseMove);
-      document.addEventListener('mouseup', onDocumentMouseUp);
+      createDragImage(selectedCards, e.clientX, e.clientY);
+      dragging = true;
     }
+    moveDragImage(e.clientX, e.clientY);
+  }
 
-    function onCardTouchStart(e) {
-      if (victory) return;
-      if (e.touches.length > 1) return;
-      e.preventDefault();
-      const touch = e.touches[0];
-      onCardMouseDown.call(this, {clientX: touch.clientX, clientY: touch.clientY, preventDefault() { }, stopPropagation() { }, button: 0});
-      document.addEventListener('touchmove', onDocumentTouchMove, {passive: false});
-      document.addEventListener('touchend', onDocumentTouchEnd, {passive: false});
+  function onDocumentTouchMove(e) {
+    if (!selectedCards) return;
+    if (e.touches.length > 1) return;
+    e.preventDefault();
+    const touch = e.touches[0];
+    if (!dragging) {
+      createDragImage(selectedCards, touch.clientX, touch.clientY);
+      dragging = true;
     }
+    moveDragImage(touch.clientX, touch.clientY);
+  }
 
-    function onDocumentMouseMove(e) {
-      if (!selectedCards) return;
-      e.preventDefault();
-      if (!dragging) {
-        // Start drag
-        createDragImage(selectedCards, e.clientX, e.clientY);
-        dragging = true;
-      }
-      moveDragImage(e.clientX, e.clientY);
-    }
+  function onDocumentMouseUp(e) {
+    if (!selectedCards) return;
+    e.preventDefault();
+    finishDrag(e.clientX, e.clientY);
+    document.removeEventListener('mousemove', onDocumentMouseMove);
+    document.removeEventListener('mouseup', onDocumentMouseUp);
+  }
+  function onDocumentTouchEnd(e) {
+    if (!selectedCards) return;
+    e.preventDefault();
+    const touch = e.changedTouches[0];
+    finishDrag(touch.clientX, touch.clientY);
+    document.removeEventListener('touchmove', onDocumentTouchMove);
+    document.removeEventListener('touchend', onDocumentTouchEnd);
+  }
 
-    function onDocumentTouchMove(e) {
-      if (!selectedCards) return;
-      if (e.touches.length > 1) return;
-      e.preventDefault();
-      const touch = e.touches[0];
-      if (!dragging) {
-        createDragImage(selectedCards, touch.clientX, touch.clientY);
-        dragging = true;
-      }
-      moveDragImage(touch.clientX, touch.clientY);
-    }
+  function finishDrag(x, y) {
+    // Find drop target before removing drag image
+    let dropTarget = document.elementFromPoint(x, y);
+    // Corner and placeholder spans sit on top of cards/foundations; use the enclosing card or pile
+    if (dropTarget) dropTarget = dropTarget.closest(".card, .tableau, .cell, .foundation") || dropTarget;
+    removeDragImage();
+    dragging = false;
 
-    function onDocumentMouseUp(e) {
-      if (!selectedCards) return;
-      e.preventDefault();
-      finishDrag(e.clientX, e.clientY);
-      document.removeEventListener('mousemove', onDocumentMouseMove);
-      document.removeEventListener('mouseup', onDocumentMouseUp);
-    }
-    function onDocumentTouchEnd(e) {
-      if (!selectedCards) return;
-      e.preventDefault();
-      const touch = e.changedTouches[0];
-      finishDrag(touch.clientX, touch.clientY);
-      document.removeEventListener('touchmove', onDocumentTouchMove);
-      document.removeEventListener('touchend', onDocumentTouchEnd);
-    }
-
-    function finishDrag(x, y) {
-      // Find drop target before removing drag image
-      let dropTarget = document.elementFromPoint(x, y);
-      // Corner and placeholder spans sit on top of cards/foundations; use the enclosing card or pile
-      if (dropTarget) dropTarget = dropTarget.closest(".card, .tableau, .cell, .foundation") || dropTarget;
-      removeDragImage();
-      dragging = false;
-
-      if (!dropTarget) {
-        clearSelection();
-        return;
-      }
-      if (dropTarget.classList.contains('tableau')) {
-        let idx = +dropTarget.dataset.idx;
-        tryMoveSelectedTo({type: 'tableau', idx});
-      } else if (dropTarget.classList.contains('cell')) {
-        let idx = +dropTarget.dataset.idx;
-        tryMoveSelectedTo({type: 'freecell', idx});
-      } else if (dropTarget.classList.contains('foundation')) {
-        let idx = +dropTarget.dataset.idx;
-        tryMoveSelectedTo({type: 'foundation', idx});
-      } else if (dropTarget.classList.contains('card')) {
-        // Find parent
-        let parent = dropTarget.parentElement;
-        if (parent.classList.contains('tableau')) {
-          let idx = +parent.dataset.idx;
-          tryMoveSelectedTo({type: 'tableau', idx});
-        } else if (parent.classList.contains('cell')) {
-          let idx = +parent.dataset.idx;
-          tryMoveSelectedTo({type: 'freecell', idx});
-        } else if (parent.classList.contains('foundation')) {
-          let idx = +parent.dataset.idx;
-          tryMoveSelectedTo({type: 'foundation', idx});
-        }
-      }
+    if (!dropTarget) {
       clearSelection();
+      return;
     }
-
-    // A click on a card without dragging is left to the body click handler (select, deselect or move onto it).
-    // Moving here would re-render and detach the clicked card, so the browser would never fire click/dblclick.
-    function isPlainCardClick(e) {
-      if (dragging || !e.target.closest(".card")) return false;
-      if (selectedCards.origPos) clearSelection(); // drop the press-to-drag selection so the click can select
-      return true;
-    }
-
-    function onTableauMouseUp(e) {
-      if (!selectedCards || isPlainCardClick(e)) return;
-      let idx = +this.dataset.idx;
+    if (dropTarget.classList.contains('tableau')) {
+      let idx = +dropTarget.dataset.idx;
       tryMoveSelectedTo({type: 'tableau', idx});
-      clearSelection();
-    }
-    function onCellMouseUp(e) {
-      if (!selectedCards || isPlainCardClick(e)) return;
-      let idx = +this.dataset.idx;
+    } else if (dropTarget.classList.contains('cell')) {
+      let idx = +dropTarget.dataset.idx;
       tryMoveSelectedTo({type: 'freecell', idx});
-      clearSelection();
-    }
-    function onFoundationMouseUp(e) {
-      if (!selectedCards || isPlainCardClick(e)) return;
-      let idx = +this.dataset.idx;
+    } else if (dropTarget.classList.contains('foundation')) {
+      let idx = +dropTarget.dataset.idx;
       tryMoveSelectedTo({type: 'foundation', idx});
-      clearSelection();
-    }
-
-    function onCardDoubleClick(e) {
-      if (victory) return;
-      const cardId = +this.dataset.cardid;
-      let loc = findCardLocation(cardId);
-      if (!loc) return;
-      let card;
-      if (loc.type === 'tableau') {
-        if (loc.pos !== tableau[loc.idx].length - 1) return; // only the exposed card can be auto-moved
-        card = tableau[loc.idx][loc.pos];
-      } else if (loc.type === 'freecell') {
-        card = freecells[loc.idx];
+    } else if (dropTarget.classList.contains('card')) {
+      // Find parent
+      let parent = dropTarget.parentElement;
+      if (parent.classList.contains('tableau')) {
+        let idx = +parent.dataset.idx;
+        tryMoveSelectedTo({type: 'tableau', idx});
+      } else if (parent.classList.contains('cell')) {
+        let idx = +parent.dataset.idx;
+        tryMoveSelectedTo({type: 'freecell', idx});
+      } else if (parent.classList.contains('foundation')) {
+        let idx = +parent.dataset.idx;
+        tryMoveSelectedTo({type: 'foundation', idx});
       }
-      if (!card) return;
-      // Try auto-move to foundation
-      let dest = getFoundationDestination(card);
-      if (dest !== null && canMoveToFoundation(card, dest)) {
-        performMove({from: loc, to: {type: 'foundation', idx: dest}, cards: [card]});
+    }
+    clearSelection();
+  }
+
+  // A click on a card without dragging is left to the body click handler (select, deselect or move onto it).
+  // Moving here would re-render and detach the clicked card, so the browser would never fire click/dblclick.
+  function isPlainCardClick(e) {
+    if (dragging || !e.target.closest(".card")) return false;
+    if (selectedCards.origPos) clearSelection(); // drop the press-to-drag selection so the click can select
+    return true;
+  }
+
+  function onTableauMouseUp(e) {
+    if (!selectedCards || isPlainCardClick(e)) return;
+    let idx = +this.dataset.idx;
+    tryMoveSelectedTo({type: 'tableau', idx});
+    clearSelection();
+  }
+  function onCellMouseUp(e) {
+    if (!selectedCards || isPlainCardClick(e)) return;
+    let idx = +this.dataset.idx;
+    tryMoveSelectedTo({type: 'freecell', idx});
+    clearSelection();
+  }
+  function onFoundationMouseUp(e) {
+    if (!selectedCards || isPlainCardClick(e)) return;
+    let idx = +this.dataset.idx;
+    tryMoveSelectedTo({type: 'foundation', idx});
+    clearSelection();
+  }
+
+  function onCardDoubleClick(e) {
+    if (victory) return;
+    const cardId = +this.dataset.cardid;
+    let loc = findCardLocation(cardId);
+    if (!loc) return;
+    let card;
+    if (loc.type === 'tableau') {
+      if (loc.pos !== tableau[loc.idx].length - 1) return; // only the exposed card can be auto-moved
+      card = tableau[loc.idx][loc.pos];
+    } else if (loc.type === 'freecell') {
+      card = freecells[loc.idx];
+    }
+    if (!card) return;
+    // Try auto-move to foundation
+    let dest = getFoundationDestination(card);
+    if (dest !== null && canMoveToFoundation(card, dest)) {
+      performMove({from: loc, to: {type: 'foundation', idx: dest}, cards: [card]});
+      render();
+      checkVictory();
+      return;
+    }
+    // Or auto-move to valid tableau (empty or correct color/sequence)
+    for (let i = 0; i < NUM_TABLEAU; ++i) {
+      if (canMoveToTableau([card], i, loc.idx)) {
+        performMove({from: loc, to: {type: 'tableau', idx: i}, cards: [card]});
         render();
         checkVictory();
         return;
       }
-      // Or auto-move to valid tableau (empty or correct color/sequence)
-      for (let i = 0; i < NUM_TABLEAU; ++i) {
-        if (canMoveToTableau([card], i, loc.idx)) {
-          performMove({from: loc, to: {type: 'tableau', idx: i}, cards: [card]});
-          render();
-          checkVictory();
-          return;
-        }
-      }
+    }
+  }
+
+  /** --- Drag & Drop helpers --- **/
+  function createDragImage(sel, x, y) {
+    // Create a ghost stack for dragging
+    if (!sel || !sel.cards || !sel.cards.length) return;
+
+    // Remove any existing drag image first
+    if (sel.dragElem) {
+      sel.dragElem.remove();
+      sel.dragElem = null;
     }
 
-    /** --- Drag & Drop helpers --- **/
-    function createDragImage(sel, x, y) {
-      // Create a ghost stack for dragging
-      if (!sel || !sel.cards || !sel.cards.length) return;
+    const ghost = document.createElement('div');
+    ghost.style.position = 'fixed';
+    ghost.style.pointerEvents = 'none';
+    ghost.style.top = '0px';
+    ghost.style.left = '0px';
+    ghost.style.zIndex = 999;
+    for (let i = 0; i < sel.cards.length; ++i) {
+      const origDom = sel.cards[i].dom;
+      let cd = renderCard(sel.cards[i]);
+      sel.cards[i].dom = origDom; // keep pointing at the real card so its highlight can be cleared
+      cd.classList.add('dragging');
+      cd.style.position = 'absolute';
+      cd.style.top = (i * 25) + 'px';
+      cd.style.left = '0px';
+      ghost.appendChild(cd);
+    }
+    document.body.appendChild(ghost);
+    sel.dragElem = ghost;
+    // Get the original card element's position for offset calculation
+    let originalCard = document.querySelector(`[data-cardid="${sel.cards[0].id}"]`);
+    if (originalCard) {
+      let cardRect = originalCard.getBoundingClientRect();
+      sel.offset = {x: x - cardRect.left, y: y - cardRect.top};
+    } else {
+      sel.offset = {x: 0, y: 0};
+    }
+  }
+  function moveDragImage(x, y) {
+    if (!selectedCards || !selectedCards.dragElem) return;
+    selectedCards.dragElem.style.left = (x - selectedCards.offset.x) + 'px';
+    selectedCards.dragElem.style.top = (y - selectedCards.offset.y) + 'px';
+  }
+  function removeDragImage() {
+    if (selectedCards && selectedCards.dragElem) {
+      selectedCards.dragElem.remove();
+      selectedCards.dragElem = null;
+    }
+  }
 
-      // Remove any existing drag image first
-      if (sel.dragElem) {
-        sel.dragElem.remove();
-        sel.dragElem = null;
-      }
+  /** ---- GAME MOVES ---- **/
 
-      const ghost = document.createElement('div');
-      ghost.style.position = 'fixed';
-      ghost.style.pointerEvents = 'none';
-      ghost.style.top = '0px';
-      ghost.style.left = '0px';
-      ghost.style.zIndex = 999;
-      for (let i = 0; i < sel.cards.length; ++i) {
-        const origDom = sel.cards[i].dom;
-        let cd = renderCard(sel.cards[i]);
-        sel.cards[i].dom = origDom; // keep pointing at the real card so its highlight can be cleared
-        cd.classList.add('dragging');
-        cd.style.position = 'absolute';
-        cd.style.top = (i * 25) + 'px';
-        cd.style.left = '0px';
-        ghost.appendChild(cd);
-      }
-      document.body.appendChild(ghost);
-      sel.dragElem = ghost;
-      // Get the original card element's position for offset calculation
-      let originalCard = document.querySelector(`[data-cardid="${sel.cards[0].id}"]`);
-      if (originalCard) {
-        let cardRect = originalCard.getBoundingClientRect();
-        sel.offset = {x: x - cardRect.left, y: y - cardRect.top};
-      } else {
-        sel.offset = {x: 0, y: 0};
-      }
+  function tryMoveSelectedTo(dest) {
+    if (!selectedCards) return;
+    let from = selectedCards.from;
+    let cards = selectedCards.cards;
+    if (dest.type === 'tableau') {
+      if (canMoveToTableau(cards, dest.idx, from.idx))
+        performMove({from, to: dest, cards});
+    } else if (dest.type === 'freecell') {
+      if (cards.length === 1 && canMoveToFreecell(cards[0], dest.idx))
+        performMove({from, to: dest, cards});
+    } else if (dest.type === 'foundation') {
+      if (cards.length === 1 && canMoveToFoundation(cards[0], dest.idx))
+        performMove({from, to: dest, cards});
     }
-    function moveDragImage(x, y) {
-      if (!selectedCards || !selectedCards.dragElem) return;
-      selectedCards.dragElem.style.left = (x - selectedCards.offset.x) + 'px';
-      selectedCards.dragElem.style.top = (y - selectedCards.offset.y) + 'px';
-    }
-    function removeDragImage() {
-      if (selectedCards && selectedCards.dragElem) {
-        selectedCards.dragElem.remove();
-        selectedCards.dragElem = null;
-      }
-    }
+    render();
+    checkVictory();
+  }
 
-    /** ---- GAME MOVES ---- **/
+  function canMoveStack(cards, fromTabIdx, toTabIdx) {
+    // Only allow moving a valid stack (descending, alternating color)
+    if (!cards || !cards.length) return false;
+    for (let i = 1; i < cards.length; ++i) {
+      let a = cards[i - 1], b = cards[i];
+      if (a.rank !== b.rank + 1) return false;
+      if (a.color === b.color) return false;
+    }
+    // Check max movable stack size (depends on empty freecells and empty columns)
+    let numFree = freecells.filter(c => !c).length;
+    // An empty target column cannot also serve as temporary space
+    let numEmptyCols = tableau.filter((col, i) => i !== fromTabIdx && i !== toTabIdx && col.length === 0).length;
+    let maxMovable = (numFree + 1) * Math.pow(2, numEmptyCols);
+    return cards.length <= maxMovable;
+  }
+  function canMoveToTableau(cards, tabIdx, fromTabIdx) {
+    if (!cards.length) return false;
+    // Only allow moving stack if it is a valid sequence
+    if (!canMoveStack(cards, fromTabIdx, tabIdx)) return false;
+    let col = tableau[tabIdx];
+    if (col.length === 0) {
+      // In FreeCell any card (or valid stack) may go to an empty column
+      return true;
+    } else {
+      let top = col[col.length - 1];
+      let moving = cards[0];
+      return (top.rank === moving.rank + 1) && (top.color !== moving.color);
+    }
+  }
+  function canMoveToFreecell(card, idx) {
+    return !freecells[idx];
+  }
+  function canMoveToFoundation(card, foundationIdx) {
+    // Must be correct suit, next in sequence
+    if (card.suit !== foundationIdx) return false;
+    let pile = foundations[foundationIdx];
+    if (pile.length === 0) return card.rank === 1;
+    let top = pile[pile.length - 1];
+    return card.rank === top.rank + 1;
+  }
+  function getFoundationDestination(card) {
+    // Returns foundation index if can move, else null
+    for (let i = 0; i < NUM_FOUNDATIONS; ++i) {
+      if (canMoveToFoundation(card, i)) return i;
+    }
+    return null;
+  }
 
-    function tryMoveSelectedTo(dest) {
-      if (!selectedCards) return;
-      let from = selectedCards.from;
-      let cards = selectedCards.cards;
-      if (dest.type === 'tableau') {
-        if (canMoveToTableau(cards, dest.idx, from.idx))
-          performMove({from, to: dest, cards});
-      } else if (dest.type === 'freecell') {
-        if (cards.length === 1 && canMoveToFreecell(cards[0], dest.idx))
-          performMove({from, to: dest, cards});
-      } else if (dest.type === 'foundation') {
-        if (cards.length === 1 && canMoveToFoundation(cards[0], dest.idx))
-          performMove({from, to: dest, cards});
-      }
-      render();
-      checkVictory();
-    }
+  function performMove({from, to, cards}) {
+    if (!from || !to || !cards || !cards.length) return;
 
-    function canMoveStack(cards, fromTabIdx, toTabIdx) {
-      // Only allow moving a valid stack (descending, alternating color)
-      if (!cards || !cards.length) return false;
-      for (let i = 1; i < cards.length; ++i) {
-        let a = cards[i - 1], b = cards[i];
-        if (a.rank !== b.rank + 1) return false;
-        if (a.color === b.color) return false;
-      }
-      // Check max movable stack size (depends on empty freecells and empty columns)
-      let numFree = freecells.filter(c => !c).length;
-      // An empty target column cannot also serve as temporary space
-      let numEmptyCols = tableau.filter((col, i) => i !== fromTabIdx && i !== toTabIdx && col.length === 0).length;
-      let maxMovable = (numFree + 1) * Math.pow(2, numEmptyCols);
-      return cards.length <= maxMovable;
+    // Remove card(s) from origin
+    if (from.type === 'tableau') {
+      tableau[from.idx].splice(from.pos, cards.length);
+    } else if (from.type === 'freecell') {
+      freecells[from.idx] = null;
     }
-    function canMoveToTableau(cards, tabIdx, fromTabIdx) {
-      if (!cards.length) return false;
-      // Only allow moving stack if it is a valid sequence
-      if (!canMoveStack(cards, fromTabIdx, tabIdx)) return false;
-      let col = tableau[tabIdx];
-      if (col.length === 0) {
-        // In FreeCell any card (or valid stack) may go to an empty column
-        return true;
-      } else {
-        let top = col[col.length - 1];
-        let moving = cards[0];
-        return (top.rank === moving.rank + 1) && (top.color !== moving.color);
-      }
+    // Place card(s) at destination
+    if (to.type === 'tableau') {
+      tableau[to.idx].push(...cards);
+    } else if (to.type === 'freecell') {
+      freecells[to.idx] = cards[0];
+    } else if (to.type === 'foundation') {
+      foundations[to.idx].push(cards[0]);
     }
-    function canMoveToFreecell(card, idx) {
-      return !freecells[idx];
-    }
-    function canMoveToFoundation(card, foundationIdx) {
-      // Must be correct suit, next in sequence
-      if (card.suit !== foundationIdx) return false;
-      let pile = foundations[foundationIdx];
-      if (pile.length === 0) return card.rank === 1;
-      let top = pile[pile.length - 1];
-      return card.rank === top.rank + 1;
-    }
-    function getFoundationDestination(card) {
-      // Returns foundation index if can move, else null
-      for (let i = 0; i < NUM_FOUNDATIONS; ++i) {
-        if (canMoveToFoundation(card, i)) return i;
-      }
-      return null;
-    }
+    moveCount++;
+  }
 
-    function performMove({from, to, cards}) {
-      if (!from || !to || !cards || !cards.length) return;
+  function clearSelection() {
+    highlightSelectedCards(false);
+    removeDragImage();
+    selectedCards = null;
+    dragging = false;
+    // Clean up any remaining event listeners as safety measure
+    document.removeEventListener('mousemove', onDocumentMouseMove);
+    document.removeEventListener('mouseup', onDocumentMouseUp);
+    document.removeEventListener('touchmove', onDocumentTouchMove);
+    document.removeEventListener('touchend', onDocumentTouchEnd);
+  }
 
-      // Remove card(s) from origin
-      if (from.type === 'tableau') {
-        tableau[from.idx].splice(from.pos, cards.length);
-      } else if (from.type === 'freecell') {
-        freecells[from.idx] = null;
-      }
-      // Place card(s) at destination
-      if (to.type === 'tableau') {
-        tableau[to.idx].push(...cards);
-      } else if (to.type === 'freecell') {
-        freecells[to.idx] = cards[0];
-      } else if (to.type === 'foundation') {
-        foundations[to.idx].push(cards[0]);
-      }
-      moveCount++;
+  /** ---- UTILITIES ---- **/
+  function highlightSelectedCards(on) {
+    if (!selectedCards || !selectedCards.cards) return;
+    for (let card of selectedCards.cards) {
+      if (on) card.dom && card.dom.classList.add('selected');
+      else card.dom && card.dom.classList.remove('selected');
     }
-
-    function clearSelection() {
-      highlightSelectedCards(false);
-      removeDragImage();
-      selectedCards = null;
-      dragging = false;
-      // Clean up any remaining event listeners as safety measure
-      document.removeEventListener('mousemove', onDocumentMouseMove);
-      document.removeEventListener('mouseup', onDocumentMouseUp);
-      document.removeEventListener('touchmove', onDocumentTouchMove);
-      document.removeEventListener('touchend', onDocumentTouchEnd);
+  }
+  function findCardLocation(cardId) {
+    // Returns {type:'tableau'|'freecell'|'foundation', idx, pos}
+    for (let i = 0; i < NUM_TABLEAU; ++i) {
+      let pos = tableau[i].findIndex(c => c.id === cardId);
+      if (pos !== -1) return {type: 'tableau', idx: i, pos};
     }
-
-    /** ---- UTILITIES ---- **/
-    function highlightSelectedCards(on) {
-      if (!selectedCards || !selectedCards.cards) return;
-      for (let card of selectedCards.cards) {
-        if (on) card.dom && card.dom.classList.add('selected');
-        else card.dom && card.dom.classList.remove('selected');
-      }
+    for (let i = 0; i < NUM_FREECELLS; ++i) {
+      if (freecells[i] && freecells[i].id === cardId) return {type: 'freecell', idx: i};
     }
-    function findCardLocation(cardId) {
-      // Returns {type:'tableau'|'freecell'|'foundation', idx, pos}
-      for (let i = 0; i < NUM_TABLEAU; ++i) {
-        let pos = tableau[i].findIndex(c => c.id === cardId);
-        if (pos !== -1) return {type: 'tableau', idx: i, pos};
-      }
-      for (let i = 0; i < NUM_FREECELLS; ++i) {
-        if (freecells[i] && freecells[i].id === cardId) return {type: 'freecell', idx: i};
-      }
-      for (let i = 0; i < NUM_FOUNDATIONS; ++i) {
-        let pile = foundations[i];
-        if (pile.length && pile[pile.length - 1].id === cardId)
-          return {type: 'foundation', idx: i};
-      }
-      return null;
+    for (let i = 0; i < NUM_FOUNDATIONS; ++i) {
+      let pile = foundations[i];
+      if (pile.length && pile[pile.length - 1].id === cardId)
+        return {type: 'foundation', idx: i};
     }
+    return null;
+  }
 
-    /** ---- VICTORY CHECK ---- **/
-    function checkVictory() {
-      if (victory) return;
-      if (foundations.every(pile => pile.length === 13)) {
-        victory = true;
-        stopTimer();
-        showVictory();
-      }
+  /** ---- VICTORY CHECK ---- **/
+  function checkVictory() {
+    if (victory) return;
+    if (foundations.every(pile => pile.length === 13)) {
+      victory = true;
+      stopTimer();
+      showVictory();
     }
-    function showVictory() {
-      document.getElementById('victory-overlay').style.display = 'flex';
-    }
-    function hideVictory() {
-      document.getElementById('victory-overlay').style.display = 'none';
-    }
+  }
+  function showVictory() {
+    document.getElementById('victory-overlay').style.display = 'flex';
+  }
+  function hideVictory() {
+    document.getElementById('victory-overlay').style.display = 'none';
+  }
 
-    /** ---- BUTTONS & INPUT ---- **/
+  /** ---- BUTTONS & INPUT ---- **/
 
-    document.getElementById('new-game-btn').onclick = function () {
-      let n = prompt('Enter game number (1-32000), or leave blank for random:', gameNumber);
-      if (n === null) return; // Cancel keeps the current game
-      n = parseInt(n);
-      if (isNaN(n) || n < 1 || n > 32000) n = generateRandomGameNumber();
-      startNewGame(n);
-    };
+  document.getElementById('new-game-btn').onclick = function () {
+    let n = prompt('Enter game number (1-32000), or leave blank for random:', gameNumber);
+    if (n === null) return; // Cancel keeps the current game
+    n = parseInt(n);
+    if (isNaN(n) || n < 1 || n > 32000) n = generateRandomGameNumber();
+    startNewGame(n);
+  };
 
-    document.addEventListener('keydown', function (e) {
-      if (e.key === 'r' && (e.ctrlKey || e.metaKey)) {
-        // Ctrl+R: new random game
-        e.preventDefault();
-        startNewGame(generateRandomGameNumber());
-      }
-      if (e.key === 'n' && (e.ctrlKey || e.metaKey)) {
-        // Ctrl+N: prompt for game
-        e.preventDefault();
-        document.getElementById('new-game-btn').click();
-      }
-      if (e.key === 'z' && (e.ctrlKey || e.metaKey)) {
-        // [Optional] Undo support could be added here.
-        e.preventDefault();
-      }
-    });
-    // Allow clicking cards for single-move
-    document.body.addEventListener('click', function (e) {
-      if (victory) return;
-      let cardDiv = e.target.closest('.card');
-      if (!cardDiv) return;
-      if (selectedCards && selectedCards.cards[0].id === +cardDiv.dataset.cardid) {
-        clearSelection();
-        return;
-      }
-      let cardId = +cardDiv.dataset.cardid;
-      let loc = findCardLocation(cardId);
-      if (!loc) return;
-      if (selectedCards) {
-        // Click-to-move: the clicked card's pile is the destination
-        tryMoveSelectedTo(loc);
-        clearSelection();
-        return;
-      }
-      let movingCards;
-      if (loc.type === 'tableau') {
-        let idx = loc.idx, pos = loc.pos;
-        movingCards = tableau[idx].slice(pos);
-        if (!canMoveStack(movingCards, idx)) return;
-      } else if (loc.type === 'freecell') {
-        movingCards = [freecells[loc.idx]];
-      } else return;
-      selectedCards = {cards: movingCards, from: loc};
-      highlightSelectedCards(true);
-    });
-
-    /** ---- INITIALIZATION ---- **/
-    window.onload = function () {
-      createTopCells();
-      createTableau();
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'r' && (e.ctrlKey || e.metaKey)) {
+      // Ctrl+R: new random game
+      e.preventDefault();
       startNewGame(generateRandomGameNumber());
-    };
+    }
+    if (e.key === 'n' && (e.ctrlKey || e.metaKey)) {
+      // Ctrl+N: prompt for game
+      e.preventDefault();
+      document.getElementById('new-game-btn').click();
+    }
+    if (e.key === 'z' && (e.ctrlKey || e.metaKey)) {
+      // [Optional] Undo support could be added here.
+      e.preventDefault();
+    }
+  });
+  // Allow clicking cards for single-move
+  document.body.addEventListener('click', function (e) {
+    if (victory) return;
+    let cardDiv = e.target.closest('.card');
+    if (!cardDiv) return;
+    if (selectedCards && selectedCards.cards[0].id === +cardDiv.dataset.cardid) {
+      clearSelection();
+      return;
+    }
+    let cardId = +cardDiv.dataset.cardid;
+    let loc = findCardLocation(cardId);
+    if (!loc) return;
+    if (selectedCards) {
+      // Click-to-move: the clicked card's pile is the destination
+      tryMoveSelectedTo(loc);
+      clearSelection();
+      return;
+    }
+    let movingCards;
+    if (loc.type === 'tableau') {
+      let idx = loc.idx, pos = loc.pos;
+      movingCards = tableau[idx].slice(pos);
+      if (!canMoveStack(movingCards, idx)) return;
+    } else if (loc.type === 'freecell') {
+      movingCards = [freecells[loc.idx]];
+    } else return;
+    selectedCards = {cards: movingCards, from: loc};
+    highlightSelectedCards(true);
+  });
 
-  </script>
-</body>
+  /** ---- INITIALIZATION ---- **/
+  window.onload = function () {
+    createTopCells();
+    createTableau();
+    startNewGame(generateRandomGameNumber());
+  };
 
-</html>
+</script>

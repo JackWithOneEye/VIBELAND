@@ -1,9 +1,11 @@
-<!DOCTYPE html>
-<html lang="en">
 <head>
-  <meta charset="UTF-8">
   <title>World Clock - VIBELAND</title>
-  <link rel="stylesheet" href="../assets/styles.css">
+  <meta name="heading" content="🌍 WORLD CLOCK 🌍">
+  <meta name="tagline" content="~*~ Time around the globe ~*~">
+  <meta name="ticker" content="★ WELCOME TO VIBELAND ★ FEATURING 10 MAJOR CITIES ★ LIVE ANALOG CLOCKS ★ REAL-TIME UPDATES ★">
+  <meta name="width" content="extra-wide">
+  <meta name="category" content="information">
+  <meta name="label" content="World clock">
   <style>
     .clock-grid {
       display: grid;
@@ -96,182 +98,160 @@
     }
   </style>
 </head>
-<body>
-  <div class="container extra-wide">
-    <div class="outer-border">
-      <div class="header">
-        <h1>🌍 WORLD CLOCK 🌍</h1>
-        <p>~*~ Time around the globe ~*~</p>
-      </div>
 
-      <div class="ticker" aria-label="site news">
-        <div class="marquee">★ WELCOME TO VIBELAND ★ FEATURING 10 MAJOR CITIES ★ LIVE ANALOG CLOCKS ★ REAL-TIME UPDATES ★</div>
-      </div>
+<div class="clock-grid" id="city-clocks"></div>
 
-      <div class="content">
-        <div class="clock-grid" id="city-clocks"></div>
+<hr class="thick">
 
-        <hr class="thick">
+<script>
+  const featuredCities = [
+    {name: "Tokyo", tz: "Asia/Tokyo"},
+    {name: "New Delhi", tz: "Asia/Kolkata"},
+    {name: "Mexico City", tz: "America/Mexico_City"},
+    {name: "Beijing", tz: "Asia/Shanghai"},
+    {name: "New York", tz: "America/New_York"},
+    {name: "Rio de Janeiro", tz: "America/Sao_Paulo"},
+    {name: "Los Angeles", tz: "America/Los_Angeles"},
+    {name: "London", tz: "Europe/London"},
+    {name: "Johannesburg", tz: "Africa/Johannesburg"},
+    {name: "Sydney", tz: "Australia/Sydney"},
+    {name: "Berlin", tz: "Europe/Berlin"},
+    {name: "Auckland", tz: "Pacific/Auckland"}
+  ];
 
-        <div class="footer">
-          <div><a href="../home">← Back to VIBELAND</a></div>
-          <div>© 1999 VIBELAND - All Rights Reserved</div>
-        </div>
-      </div>
-    </div>
-  </div>
+  let clocks = [];
 
-  <script>
-    const featuredCities = [
-      {name: "Tokyo", tz: "Asia/Tokyo"},
-      {name: "New Delhi", tz: "Asia/Kolkata"},
-      {name: "Mexico City", tz: "America/Mexico_City"},
-      {name: "Beijing", tz: "Asia/Shanghai"},
-      {name: "New York", tz: "America/New_York"},
-      {name: "Rio de Janeiro", tz: "America/Sao_Paulo"},
-      {name: "Los Angeles", tz: "America/Los_Angeles"},
-      {name: "London", tz: "Europe/London"},
-      {name: "Johannesburg", tz: "Africa/Johannesburg"},
-      {name: "Sydney", tz: "Australia/Sydney"},
-      {name: "Berlin", tz: "Europe/Berlin"},
-      {name: "Auckland", tz: "Pacific/Auckland"}
-    ];
+  function getCityTime(tz) {
+    const now = new Date();
+    const timeStr = now.toLocaleTimeString("en-US", {hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false, timeZone: tz});
+    const [h, m, s] = timeStr.split(":").map(Number);
 
-    let clocks = [];
+    const dateOptions = {year: "numeric", month: "short", day: "numeric", weekday: "short", timeZone: tz};
+    const date = now.toLocaleDateString("en-US", dateOptions);
 
-    function getCityTime(tz) {
-      const now = new Date();
-      const timeStr = now.toLocaleTimeString("en-US", {hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false, timeZone: tz});
-      const [h, m, s] = timeStr.split(":").map(Number);
+    return {hours: h, minutes: m, seconds: s, date};
+  }
 
-      const dateOptions = {year: "numeric", month: "short", day: "numeric", weekday: "short", timeZone: tz};
-      const date = now.toLocaleDateString("en-US", dateOptions);
+  function initClocks() {
+    const container = document.getElementById("city-clocks");
 
-      return {hours: h, minutes: m, seconds: s, date};
-    }
+    const tempClock = document.createElement("div");
+    tempClock.className = "analog-clock";
+    document.body.appendChild(tempClock);
+    const clockSize = tempClock.offsetWidth;
+    document.body.removeChild(tempClock);
 
-    function initClocks() {
-      const container = document.getElementById("city-clocks");
+    const radius = clockSize * 0.42;
+    const markerRadius = clockSize * 0.41;
+    const numFontSize = clockSize * 0.12;
+    const hourLength = clockSize * 0.28;
+    const minLength = clockSize * 0.42;
+    const secLength = clockSize * 0.45;
+    const centerSize = clockSize * 0.03;
 
-      const tempClock = document.createElement("div");
-      tempClock.className = "analog-clock";
-      document.body.appendChild(tempClock);
-      const clockSize = tempClock.offsetWidth;
-      document.body.removeChild(tempClock);
+    featuredCities.forEach(city => {
+      const clockDiv = document.createElement("div");
+      clockDiv.className = "city-clock";
 
-      const radius = clockSize * 0.42;
-      const markerRadius = clockSize * 0.41;
-      const numFontSize = clockSize * 0.12;
-      const hourLength = clockSize * 0.28;
-      const minLength = clockSize * 0.42;
-      const secLength = clockSize * 0.45;
-      const centerSize = clockSize * 0.03;
+      const nameDiv = document.createElement("div");
+      nameDiv.className = "city-name";
+      nameDiv.textContent = city.name;
+      clockDiv.appendChild(nameDiv);
 
-      featuredCities.forEach(city => {
-        const clockDiv = document.createElement("div");
-        clockDiv.className = "city-clock";
+      const analogDiv = document.createElement("div");
+      analogDiv.className = "analog-clock";
 
-        const nameDiv = document.createElement("div");
-        nameDiv.className = "city-name";
-        nameDiv.textContent = city.name;
-        clockDiv.appendChild(nameDiv);
-
-        const analogDiv = document.createElement("div");
-        analogDiv.className = "analog-clock";
-
-        for (let i = 1; i <= 12; i++) {
-          const deg = i * 30;
-          if ([3, 6, 9, 12].includes(i)) {
-            const numDiv = document.createElement("div");
-            numDiv.className = "number";
-            numDiv.textContent = i;
-            numDiv.style.fontSize = `${numFontSize}px`;
-            numDiv.style.transform = `translate(-50%, -50%) rotate(${deg}deg) translate(0, -${radius}px) rotate(-${deg}deg)`;
-            analogDiv.appendChild(numDiv);
-          } else {
-            const dotDiv = document.createElement("div");
-            dotDiv.className = "dot";
-            dotDiv.style.transform = `translate(-50%, -50%) rotate(${deg}deg) translate(0, -${markerRadius}px) rotate(-${deg}deg)`;
-            analogDiv.appendChild(dotDiv);
-          }
+      for (let i = 1; i <= 12; i++) {
+        const deg = i * 30;
+        if ([3, 6, 9, 12].includes(i)) {
+          const numDiv = document.createElement("div");
+          numDiv.className = "number";
+          numDiv.textContent = i;
+          numDiv.style.fontSize = `${numFontSize}px`;
+          numDiv.style.transform = `translate(-50%, -50%) rotate(${deg}deg) translate(0, -${radius}px) rotate(-${deg}deg)`;
+          analogDiv.appendChild(numDiv);
+        } else {
+          const dotDiv = document.createElement("div");
+          dotDiv.className = "dot";
+          dotDiv.style.transform = `translate(-50%, -50%) rotate(${deg}deg) translate(0, -${markerRadius}px) rotate(-${deg}deg)`;
+          analogDiv.appendChild(dotDiv);
         }
+      }
 
-        const {hours, minutes, seconds, date} = getCityTime(city.tz);
+      const {hours, minutes, seconds, date} = getCityTime(city.tz);
 
-        const hourDeg = (hours % 12) * 30 + minutes * 0.5 + seconds * (0.5 / 60);
-        const minDeg = minutes * 6 + seconds * 0.1;
-        const secDeg = seconds * 6;
+      const hourDeg = (hours % 12) * 30 + minutes * 0.5 + seconds * (0.5 / 60);
+      const minDeg = minutes * 6 + seconds * 0.1;
+      const secDeg = seconds * 6;
 
-        const hourHand = document.createElement("div");
-        hourHand.className = "hand hour-hand";
-        hourHand.style.height = `${hourLength}px`;
-        hourHand.style.marginTop = `-${hourLength}px`;
-        hourHand.style.transform = `rotate(${hourDeg}deg)`;
-        analogDiv.appendChild(hourHand);
+      const hourHand = document.createElement("div");
+      hourHand.className = "hand hour-hand";
+      hourHand.style.height = `${hourLength}px`;
+      hourHand.style.marginTop = `-${hourLength}px`;
+      hourHand.style.transform = `rotate(${hourDeg}deg)`;
+      analogDiv.appendChild(hourHand);
 
-        const minuteHand = document.createElement("div");
-        minuteHand.className = "hand minute-hand";
-        minuteHand.style.height = `${minLength}px`;
-        minuteHand.style.marginTop = `-${minLength}px`;
-        minuteHand.style.transform = `rotate(${minDeg}deg)`;
-        analogDiv.appendChild(minuteHand);
+      const minuteHand = document.createElement("div");
+      minuteHand.className = "hand minute-hand";
+      minuteHand.style.height = `${minLength}px`;
+      minuteHand.style.marginTop = `-${minLength}px`;
+      minuteHand.style.transform = `rotate(${minDeg}deg)`;
+      analogDiv.appendChild(minuteHand);
 
-        const secondHand = document.createElement("div");
-        secondHand.className = "hand second-hand";
-        secondHand.style.height = `${secLength}px`;
-        secondHand.style.marginTop = `-${secLength}px`;
-        secondHand.style.transform = `rotate(${secDeg}deg)`;
-        analogDiv.appendChild(secondHand);
+      const secondHand = document.createElement("div");
+      secondHand.className = "hand second-hand";
+      secondHand.style.height = `${secLength}px`;
+      secondHand.style.marginTop = `-${secLength}px`;
+      secondHand.style.transform = `rotate(${secDeg}deg)`;
+      analogDiv.appendChild(secondHand);
 
-        const centerDot = document.createElement("div");
-        centerDot.className = "center-dot";
-        centerDot.style.width = `${centerSize}px`;
-        centerDot.style.height = `${centerSize}px`;
-        centerDot.style.marginLeft = `-${centerSize / 2}px`;
-        centerDot.style.marginTop = `-${centerSize / 2}px`;
-        analogDiv.appendChild(centerDot);
+      const centerDot = document.createElement("div");
+      centerDot.className = "center-dot";
+      centerDot.style.width = `${centerSize}px`;
+      centerDot.style.height = `${centerSize}px`;
+      centerDot.style.marginLeft = `-${centerSize / 2}px`;
+      centerDot.style.marginTop = `-${centerSize / 2}px`;
+      analogDiv.appendChild(centerDot);
 
-        clockDiv.appendChild(analogDiv);
+      clockDiv.appendChild(analogDiv);
 
-        const dateDiv = document.createElement("div");
-        dateDiv.className = "city-date";
-        dateDiv.textContent = date;
-        clockDiv.appendChild(dateDiv);
+      const dateDiv = document.createElement("div");
+      dateDiv.className = "city-date";
+      dateDiv.textContent = date;
+      clockDiv.appendChild(dateDiv);
 
-        container.appendChild(clockDiv);
+      container.appendChild(clockDiv);
 
-        clocks.push({
-          city: city,
-          hourHand: hourHand,
-          minuteHand: minuteHand,
-          secondHand: secondHand,
-          dateEl: dateDiv
-        });
+      clocks.push({
+        city: city,
+        hourHand: hourHand,
+        minuteHand: minuteHand,
+        secondHand: secondHand,
+        dateEl: dateDiv
       });
-    }
+    });
+  }
 
-    function updateClocks() {
-      clocks.forEach(clock => {
-        const {hours, minutes, seconds, date} = getCityTime(clock.city.tz);
+  function updateClocks() {
+    clocks.forEach(clock => {
+      const {hours, minutes, seconds, date} = getCityTime(clock.city.tz);
 
-        const hourDeg = (hours % 12) * 30 + minutes * 0.5 + seconds * (0.5 / 60);
-        const minDeg = minutes * 6 + seconds * 0.1;
-        const secDeg = seconds * 6;
+      const hourDeg = (hours % 12) * 30 + minutes * 0.5 + seconds * (0.5 / 60);
+      const minDeg = minutes * 6 + seconds * 0.1;
+      const secDeg = seconds * 6;
 
-        clock.hourHand.style.transform = `rotate(${hourDeg}deg)`;
-        clock.minuteHand.style.transform = `rotate(${minDeg}deg)`;
-        clock.secondHand.style.transform = `rotate(${secDeg}deg)`;
-        clock.dateEl.textContent = date;
-      });
-    }
+      clock.hourHand.style.transform = `rotate(${hourDeg}deg)`;
+      clock.minuteHand.style.transform = `rotate(${minDeg}deg)`;
+      clock.secondHand.style.transform = `rotate(${secDeg}deg)`;
+      clock.dateEl.textContent = date;
+    });
+  }
 
-    initClocks();
-    // Re-run just after each whole second so the second hands tick in sync with real time
-    function tick() {
-      updateClocks();
-      setTimeout(tick, 1000 - (Date.now() % 1000));
-    }
+  initClocks();
+  // Re-run just after each whole second so the second hands tick in sync with real time
+  function tick() {
+    updateClocks();
     setTimeout(tick, 1000 - (Date.now() % 1000));
-  </script>
-</body>
-</html>
+  }
+  setTimeout(tick, 1000 - (Date.now() % 1000));
+</script>

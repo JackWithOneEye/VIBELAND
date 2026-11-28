@@ -1,10 +1,9 @@
-<!DOCTYPE html>
-<html lang="en">
-
 <head>
-  <meta charset="UTF-8">
   <title>Sign Guest Book - VIBELAND</title>
-  <link rel="stylesheet" type="text/css" href="../assets/styles.css">
+  <meta name="heading" content="✨ GUEST BOOK ✨">
+  <meta name="tagline" content="~*~ Leave Your Mark on VIBELAND ~*~">
+  <meta name="ticker" content="★ WELCOME TO VIBELAND ★ SIGN THE GUEST BOOK ★ SHARE YOUR THOUGHTS ★">
+  <meta name="width" content="wide">
   <style type="text/css">
     .error-message {
       background-color: #ff0000;
@@ -166,107 +165,83 @@
   </style>
 </head>
 
-<body>
-  <div class="container wide">
-    <div class="outer-border">
-      <div class="header">
-        <h1>✨ GUEST BOOK ✨</h1>
-        <p>~*~ Leave Your Mark on VIBELAND ~*~</p>
-      </div>
+{{ errorMessage }}
 
-      <div class="ticker" aria-label="site news">
-        <div class="marquee">★ WELCOME TO VIBELAND ★ SIGN THE GUEST BOOK ★ SHARE YOUR THOUGHTS ★</div>
-      </div>
+<div class="info-box">
+  <h3>📝 Guest Book Guidelines:</h3>
+  <ul>
+    <li>Be respectful and friendly</li>
+    <li>Keep it PG-rated</li>
+    <li>No spam or advertising</li>
+    <li>Have fun and be creative!</li>
+  </ul>
+</div>
 
-      <div class="content">
-        {{ errorMessage }}
-
-        <div class="info-box">
-          <h3>📝 Guest Book Guidelines:</h3>
-          <ul>
-            <li>Be respectful and friendly</li>
-            <li>Keep it PG-rated</li>
-            <li>No spam or advertising</li>
-            <li>Have fun and be creative!</li>
-          </ul>
-        </div>
-
-        <div class="guestbook-form">
-          <form method="POST" action="/guestbook/add" id="guestbook-form">
-            <div class="form-group">
-              <label for="name">Your Name:</label>
-              <input type="text" id="name" name="name" required maxlength="50" placeholder="Enter your name...">
-              <div class="char-count"><span id="name-count">0</span>/50 characters</div>
-            </div>
-            <div class="form-group">
-              <label for="email">Email (optional):</label>
-              <input type="email" id="email" name="email" maxlength="255" placeholder="your.email@example.com">
-            </div>
-            <div class="form-group">
-              <label for="message">Your Message:</label>
-              <div class="emoji-bar">
-                <button type="button" class="emoji-btn" data-emoji="😀">😀</button>
-                <button type="button" class="emoji-btn" data-emoji="😊">😊</button>
-                <button type="button" class="emoji-btn" data-emoji="😂">😂</button>
-                <button type="button" class="emoji-btn" data-emoji="😉">😉</button>
-                <button type="button" class="emoji-btn" data-emoji="😎">😎</button>
-                <button type="button" class="emoji-btn" data-emoji="😍">😍</button>
-                <button type="button" class="emoji-btn" data-emoji="😜">😜</button>
-                <button type="button" class="emoji-btn" data-emoji="😢">😢</button>
-                <button type="button" class="emoji-btn" data-emoji="😮">😮</button>
-                <button type="button" class="emoji-btn" data-emoji="😕">😕</button>
-                <button type="button" class="emoji-btn" data-emoji="😈">😈</button>
-                <button type="button" class="emoji-btn" data-emoji="😡">😡</button>
-                <button type="button" class="emoji-btn" data-emoji="😏">😏</button>
-              </div>
-              <textarea id="message" name="message" required maxlength="500"
-                placeholder="Leave your mark on VIBELAND..."></textarea>
-              <div class="char-count"><span id="message-count">0</span>/500 characters</div>
-            </div>
-            <div class="button-group">
-              <a href="/guestbook" class="cancel-btn">Cancel</a>
-              <button type="submit" class="submit-btn">✍️ Sign Guest Book</button>
-            </div>
-          </form>
-        </div>
-
-        <hr class="thick">
-
-        <div class="footer">
-          <div><a href="../home">← Back to VIBELAND</a></div>
-          <div>© 1999 VIBELAND - All Rights Reserved</div>
-        </div>
-      </div>
+<div class="guestbook-form">
+  <form method="POST" action="/guestbook/add" id="guestbook-form">
+    <div class="form-group">
+      <label for="name">Your Name:</label>
+      <input type="text" id="name" name="name" required maxlength="50" placeholder="Enter your name...">
+      <div class="char-count"><span id="name-count">0</span>/50 characters</div>
     </div>
-  </div>
+    <div class="form-group">
+      <label for="email">Email (optional):</label>
+      <input type="email" id="email" name="email" maxlength="255" placeholder="your.email@example.com">
+    </div>
+    <div class="form-group">
+      <label for="message">Your Message:</label>
+      <div class="emoji-bar">
+        <button type="button" class="emoji-btn" data-emoji="😀">😀</button>
+        <button type="button" class="emoji-btn" data-emoji="😊">😊</button>
+        <button type="button" class="emoji-btn" data-emoji="😂">😂</button>
+        <button type="button" class="emoji-btn" data-emoji="😉">😉</button>
+        <button type="button" class="emoji-btn" data-emoji="😎">😎</button>
+        <button type="button" class="emoji-btn" data-emoji="😍">😍</button>
+        <button type="button" class="emoji-btn" data-emoji="😜">😜</button>
+        <button type="button" class="emoji-btn" data-emoji="😢">😢</button>
+        <button type="button" class="emoji-btn" data-emoji="😮">😮</button>
+        <button type="button" class="emoji-btn" data-emoji="😕">😕</button>
+        <button type="button" class="emoji-btn" data-emoji="😈">😈</button>
+        <button type="button" class="emoji-btn" data-emoji="😡">😡</button>
+        <button type="button" class="emoji-btn" data-emoji="😏">😏</button>
+      </div>
+      <textarea id="message" name="message" required maxlength="500"
+        placeholder="Leave your mark on VIBELAND..."></textarea>
+      <div class="char-count"><span id="message-count">0</span>/500 characters</div>
+    </div>
+    <div class="button-group">
+      <a href="/guestbook" class="cancel-btn">Cancel</a>
+      <button type="submit" class="submit-btn">✍️ Sign Guest Book</button>
+    </div>
+  </form>
+</div>
 
-  <script>
-    const nameInput = document.getElementById("name");
-    const messageInput = document.getElementById("message");
-    const nameCount = document.getElementById("name-count");
-    const messageCount = document.getElementById("message-count");
+<hr class="thick">
 
-    nameInput.addEventListener("input", function() {
-      nameCount.textContent = this.value.length;
+<script>
+  const nameInput = document.getElementById("name");
+  const messageInput = document.getElementById("message");
+  const nameCount = document.getElementById("name-count");
+  const messageCount = document.getElementById("message-count");
+
+  nameInput.addEventListener("input", function() {
+    nameCount.textContent = this.value.length;
+  });
+
+  messageInput.addEventListener("input", function() {
+    messageCount.textContent = this.value.length;
+  });
+
+  document.querySelectorAll(".emoji-btn").forEach(btn => {
+    btn.addEventListener("click", function() {
+      const emoji = this.getAttribute("data-emoji");
+      const cursorPos = messageInput.selectionStart;
+      const textBefore = messageInput.value.substring(0, cursorPos);
+      const textAfter = messageInput.value.substring(cursorPos);
+      messageInput.value = textBefore + emoji + textAfter;
+      messageInput.selectionStart = messageInput.selectionEnd = cursorPos + emoji.length;
+      messageInput.focus();
+      messageCount.textContent = messageInput.value.length;
     });
-
-    messageInput.addEventListener("input", function() {
-      messageCount.textContent = this.value.length;
-    });
-
-    document.querySelectorAll(".emoji-btn").forEach(btn => {
-      btn.addEventListener("click", function() {
-        const emoji = this.getAttribute("data-emoji");
-        const cursorPos = messageInput.selectionStart;
-        const textBefore = messageInput.value.substring(0, cursorPos);
-        const textAfter = messageInput.value.substring(cursorPos);
-        messageInput.value = textBefore + emoji + textAfter;
-        messageInput.selectionStart = messageInput.selectionEnd = cursorPos + emoji.length;
-        messageInput.focus();
-        messageCount.textContent = messageInput.value.length;
-      });
-    });
-  </script>
-</body>
-
-</html>
+  });
+</script>

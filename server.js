@@ -1,40 +1,26 @@
 /** @import { GuestbookEntry } from "./types" */
 import { Database } from "bun:sqlite";
+import { readdirSync } from "node:fs";
 import { resolve, sep } from "node:path";
 
 const db = new Database("vibeland.db", { create: true });
 
+// Pages start with their <head> contents, then hold what goes inside the window (see layout()).
+const PAGE = /^<head>\r?\n([\s\S]*?)<\/head>\r?\n([\s\S]*)$/;
+
+// A broken page stops the server here instead of failing for visitors.
+for (const name of pageNames()) await checkPage(`./pages/${name}.html`, ["category", "label"]);
+for (const name of ["guestbook-view", "guestbook-add"]) await checkPage(`./templates/${name}.template.html`, []);
+
 Bun.serve({
   port: 3000,
+  // Errors show a plain 500 instead of Bun's development page with stack traces and file paths.
+  development: false,
   routes: {
     "/": Response.redirect("/home"),
-    "/home": Bun.file("./index.html"),
-    "/atom-builder": Bun.file("./pages/atom-builder.html"),
-    "/battleship": Bun.file("./pages/battleship.html"),
-    "/calculator": Bun.file("./pages/calculator.html"),
-    "/crying-boy": Bun.file("./pages/crying-boy.html"),
-    "/freecell": Bun.file("./pages/freecell.html"),
-    "/graph-calculator": Bun.file("./pages/graph-calculator.html"),
-    "/hearts": Bun.file("./pages/hearts.html"),
-    "/mahjong": Bun.file("./pages/mahjong.html"),
-    "/mahjong-table": Bun.file("./pages/mahjong-table.html"),
-    "/memory": Bun.file("./pages/memory.html"),
-    "/mensch-aergere-dich-nicht": Bun.file("./pages/mensch-aergere-dich-nicht.html"),
-    "/minesweeper": Bun.file("./pages/minesweeper.html"),
-    "/paint": Bun.file("./pages/paint.html"),
-    "/particles": Bun.file("./pages/particles.html"),
-    "/pong": Bun.file("./pages/pong.html"),
-    "/psychedelic-mushroom": Bun.file("./pages/psychedelic-mushroom.html"),
-    "/snake": Bun.file("./pages/snake.html"),
-    "/solitaire": Bun.file("./pages/solitaire.html"),
-    "/sudoku": Bun.file("./pages/sudoku.html"),
-    "/synthesizer": Bun.file("./pages/synthesizer.html"),
-    "/the-orb": Bun.file("./pages/the-orb.html"),
-    "/tuner": Bun.file("./pages/tuner.html"),
-    "/unix-time": Bun.file("./pages/unix-time.html"),
-    "/vibration": Bun.file("./pages/vibration.html"),
-    "/weather": Bun.file("./pages/weather.html"),
-    "/world-clock": Bun.file("./pages/world-clock.html"),
+    ...Object.fromEntries(pageNames().map(name => [`/${name}`, () => pageHTML(name)])),
+    // After the pages, so a page file cannot take over the home page.
+    "/home": async () => html(await homeHTML()),
 
     "/guestbook": {
       GET: async req => {
@@ -152,7 +138,7 @@ async function generateGuestbookViewHTML(entries, hasSuccess, locale = 'en-US') 
   const successMessage = hasSuccess ? '<div class="success-message">✅ Your entry has been submitted successfully!</div>' : '';
 
   const tmpl = await Bun.file("./templates/guestbook-view.template.html").text();
-  return tmpl
+  return layout(tmpl)
     .replace("{{ entries }}", () => entriesHTML)
     .replace("{{ successMessage }}", () => successMessage);
 }
@@ -164,7 +150,7 @@ async function generateGuestbookAddHTML(hasError) {
   const errorMessage = hasError ? '<div class="error-message">⚠️ Please fill in both name and message fields.</div>' : '';
 
   const tmpl = await Bun.file("./templates/guestbook-add.template.html").text();
-  return tmpl.replace("{{ errorMessage }}", () => errorMessage);
+  return layout(tmpl).replace("{{ errorMessage }}", () => errorMessage);
 }
 
 /**
@@ -180,6 +166,97 @@ async function serveFrom(dir, name) {
     return new Response(null, { status: 404 });
   }
   return new Response(file);
+}
+
+/**
+ * Throws when the file at path lacks the page structure or one of the metas the layout and home page need.
+ * @param path {string}
+ * @param required {string[]}
+ */
+async function checkPage(path, required) {
+  const page = await Bun.file(path).text();
+  if (!PAGE.test(page)) throw new Error(`${path} must start with <head> and its contents, as described in layout()`);
+  for (const name of ["heading", "tagline", "ticker", ...required]) {
+    if (!meta(page, name)) throw new Error(`${path} has no <meta name="${name}" content="...">`);
+  }
+}
+
+/**
+ * @param name {string}
+ */
+async function pageHTML(name) {
+  const file = Bun.file(`./pages/${name}.html`);
+  if (!(await file.exists())) return new Response(null, { status: 404 });
+  return html(layout(await file.text()));
+}
+
+function pageNames() {
+  return readdirSync("pages").filter(f => f.endsWith(".html")).map(f => f.slice(0, -5)).sort();
+}
+
+/**
+ * @param page {string}
+ * @param name {string}
+ */
+function meta(page, name) {
+  return page.match(new RegExp(`<meta name="${name}" content="([^"]*)">`))?.[1];
+}
+
+/**
+ * @param body {string}
+ */
+function html(body) {
+  return new Response(body, { headers: { "Content-Type": "text/html" } });
+}
+
+/**
+ * Wraps a page in the site layout. A page is its <head> contents (title, styles, and the metas
+ * heading, tagline, ticker, and optionally width and back) followed by the contents of its window.
+ * @param page {string}
+ */
+function layout(page) {
+  const [, head, body] = /** @type {RegExpMatchArray} */ (page.match(PAGE));
+  const width = meta(page, "width");
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <link rel="stylesheet" type="text/css" href="/assets/styles.css">
+${head}</head>
+<body>
+  <div class="container${width ? " " + width : ""}">
+    <div class="outer-border">
+      <div class="header">
+        <h1>${meta(page, "heading")}</h1>
+        <p>${meta(page, "tagline")}</p>
+      </div>
+
+      <div class="ticker" aria-label="site news">
+        <div class="marquee">${meta(page, "ticker")}</div>
+      </div>
+
+      <div class="content">
+${body}
+        <div class="footer">
+          <div><a href="/home">${meta(page, "back") || "← Back to VIBELAND"}</a></div>
+          <div>© 1999 VIBELAND - All Rights Reserved</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+`;
+}
+
+/** The home page, with each page linked under its category meta. */
+async function homeHTML() {
+  const pages = await Promise.all(pageNames().map(async name => ({ name, page: await Bun.file(`./pages/${name}.html`).text() })));
+  const badge = '<span class="llm-badge" title="Play against three Claude opponents (LLM) – bring your own Claude API key">🤖 LLM</span>';
+  return (await Bun.file("./index.html").text()).replace(/\{\{ (\w+) \}\}/g, (_, category) => pages
+    .filter(({ page }) => meta(page, "category") === category)
+    .map(({ name, page }) => `<strong><a href="${name}">${meta(page, "label")}</a></strong>` + (meta(page, "badge") === "llm" ? " " + badge : ""))
+    .join("<br>\n              "));
 }
 
 /**

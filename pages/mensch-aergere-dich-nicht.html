@@ -1,10 +1,13 @@
-<!DOCTYPE html>
-<html lang="en">
-
 <head>
-  <meta charset="UTF-8">
   <title>Mensch ärgere dich nicht - VIBELAND</title>
-  <link rel="stylesheet" type="text/css" href="../assets/styles.css">
+  <meta name="heading" content="🎲 MENSCH ÄRGERE DICH NICHT 🎲">
+  <meta name="tagline" content="~*~ Ze German Klassiker since 1914 – now on ze Internet! ~*~">
+  <meta name="ticker" content="★ VILLKOMMEN TO VIBELAND ★ CHOOSE YOUR COLOR ★ KNOCK ONKEL HEINZ OFF ZE BOARD ★ AND DON'T GET ANGRY, JA? ★">
+  <meta name="back" content="← Back to VIBELAND, schnell!">
+  <meta name="category" content="games">
+  <meta name="label" content="Mensch ärgere dich nicht">
+  <meta name="badge" content="llm">
+  <link rel="stylesheet" type="text/css" href="../assets/table.css">
   <style>
     .header h1 {
       font-size: 34px;
@@ -130,21 +133,6 @@
     /* Side panel */
     .side {
       width: 250px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .panel {
-      background: #FFFFFF;
-      border: 2px inset #C0C0C0;
-      padding: 8px;
-    }
-
-    .panel-title {
-      font-weight: bold;
-      color: #000080;
-      margin-bottom: 6px;
     }
 
     .color-choice {
@@ -175,12 +163,6 @@
       border-style: inset;
     }
 
-    .players {
-      list-style: none;
-      margin: 0;
-      padding: 0;
-    }
-
     .players li {
       display: flex;
       flex-wrap: wrap;
@@ -191,11 +173,6 @@
       border: 2px solid transparent;
     }
 
-    .players li.active {
-      background: #FFFF99;
-      border-color: #FF00FF;
-    }
-
     .players .dot {
       width: 14px;
       height: 14px;
@@ -203,11 +180,6 @@
       border: 1px solid #000000;
       background: var(--col);
       flex: none;
-    }
-
-    .players .name {
-      flex: 1;
-      font-weight: bold;
     }
 
     .players .say {
@@ -228,55 +200,12 @@
     }
 
     .llm-setup {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
       margin-top: 8px;
       font-size: 12px;
     }
 
-    .llm-setup input,
-    .llm-setup textarea,
-    .llm-setup select {
-      width: 100%;
-      box-sizing: border-box;
-      font-size: 12px;
-    }
-
-    #key-status {
-      font-weight: bold;
-      color: #000080;
-    }
-
-    #key-status.failed {
-      color: #C00000;
-    }
-
     .name-setup {
       margin: 0 0 8px 0;
-    }
-
-    .name-setup textarea {
-      font-family: inherit;
-      resize: vertical;
-    }
-
-    .llm-setup small {
-      color: #606060;
-    }
-
-    #log .comment {
-      color: #800080;
-    }
-
-    #log .whisper {
-      color: #606060;
-      font-style: italic;
-    }
-
-    #log .thought {
-      color: #808080;
-      font-style: italic;
     }
 
     .players .goal-count {
@@ -335,16 +264,7 @@
     }
 
     #log {
-      list-style: none;
-      margin: 0;
-      padding: 0;
       height: 120px;
-      overflow-y: auto;
-      font-size: 12px;
-    }
-
-    #log li {
-      margin: 0 0 3px 0;
     }
 
     #log li:first-child {
@@ -368,1008 +288,953 @@
   </style>
 </head>
 
-<body>
-  <div class="container">
-    <div class="outer-border">
-      <div class="header">
-        <h1>🎲 MENSCH ÄRGERE DICH NICHT 🎲</h1>
-        <p>~*~ Ze German Klassiker since 1914 – now on ze Internet! ~*~</p>
-      </div>
-
-      <div class="ticker" aria-label="site news">
-        <div class="marquee">★ VILLKOMMEN TO VIBELAND ★ CHOOSE YOUR COLOR ★ KNOCK ONKEL HEINZ OFF ZE BOARD ★ AND DON'T GET ANGRY, JA? ★</div>
-      </div>
-
-      <div class="content">
-        <div class="game">
-          <div class="board">
-            <svg id="lines" width="460" height="460" aria-hidden="true"></svg>
-            <div class="grid" id="grid"></div>
-          </div>
-
-          <div class="side">
-            <div class="panel" id="setup">
-              <div class="llm-setup name-setup">
-                <label for="player-name">Your name:</label>
-                <input type="text" id="player-name" maxlength="20" autocomplete="nickname">
-                <label for="player-role">Who you are to ze family:</label>
-                <textarea id="player-role" rows="2" maxlength="120"></textarea>
-              </div>
-              <div class="panel-title">Choose your color, bitte:</div>
-              <div class="color-choice" id="color-choice"></div>
-              <div class="llm-setup">
-                <label for="api-key">🤖 Play against Claude? Enter your <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">Claude API key</a>:</label>
-                <input type="password" id="api-key" placeholder="sk-ant-…" autocomplete="off" spellcheck="false">
-                <div class="model-row">
-                  <select id="llm-model" aria-label="Claude model">
-                    <option value="claude-haiku-5-5">Haiku 5.5 (schnell)</option>
-                    <option value="claude-haiku-5-5:high">Haiku 5.5, high effort</option>
-                    <option value="claude-sonnet-5-5">Sonnet 5.5 (clever)</option>
-                    <option value="claude-sonnet-5-5:medium">Sonnet 5.5, medium effort</option>
-                    <option value="claude-sonnet-5-5:low">Sonnet 5.5, low effort</option>
-                  </select>
-                  <label title="Claude thinks before every move: smarter, but slower and pricier"><input type="checkbox" id="llm-thinking">🧠 Thinking</label>
-                </div>
-                <div id="key-status" aria-live="polite"></div>
-                <small>No key = ze classic opponents. Ze key stays only in zis tab's memory and goes directly to Anthropic.</small>
-              </div>
-            </div>
-
-            <div class="panel" id="players-panel" hidden>
-              <div class="panel-title">Ze Players</div>
-              <ul class="players" id="players"></ul>
-            </div>
-
-            <div class="panel">
-              <div class="dice-area">
-                <div class="dice" id="dice" aria-live="polite" aria-label="Dice"></div>
-                <button id="roll-btn" disabled>Roll ze dice!</button>
-              </div>
-              <div id="comment-row" hidden>
-                <input type="text" id="comment" maxlength="100" placeholder="💬 Say something (optional)" aria-label="Comment for your next move (optional)">
-                <span class="comment-to" role="group" aria-label="Who hears your comment privately"></span>
-              </div>
-            </div>
-
-            <div class="panel">
-              <div id="status" aria-live="polite">Choose a color to start ze game, ja?</div>
-            </div>
-
-            <div class="panel">
-              <div class="panel-title">Vat happened so far</div>
-              <ul id="log"></ul>
-            </div>
-
-            <button id="new-game" hidden>Neues Spiel! (New game)</button>
-          </div>
-        </div>
-
-        <div class="instructions rules">
-          <strong>Ze Rules (die Spielregeln):</strong>
-          <ul>
-            <li>Only vith a <b>6</b> does a piece come out of ze house onto your start field, ze one marked "A" for <i>Anfang</i>. If you throw a 6, you must come out, and zen you may roll again. Jawohl!</li>
-            <li>As long as pieces are still vaiting in ze house, you must clear ze start field. No standing around!</li>
-            <li>Ven you have no piece on ze board, you get three tries to throw a 6.</li>
-            <li>Land on an opponent's piece and – zack! – it goes back into ze house.</li>
-            <li>You must reach ze goal fields vith ze exact number, and in ze goal you may not jump over anybody.</li>
-            <li>Ze first one vith all four pieces in ze goal is ze vinner!</li>
-          </ul>
-        </div>
-
-        <hr class="thick">
-
-        <div class="footer">
-          <div><a href="../home">← Back to VIBELAND, schnell!</a></div>
-          <div>© 1999 VIBELAND - All Rights Reserved</div>
-        </div>
-      </div>
-    </div>
+<div class="game">
+  <div class="board">
+    <svg id="lines" width="460" height="460" aria-hidden="true"></svg>
+    <div class="grid" id="grid"></div>
   </div>
 
-  <script src="../assets/llm.js"></script>
-  <script>
-    // Board geometry on an 11x11 grid, as [x, y]. The track runs clockwise.
-    const TRACK = [
-      [0, 4], [1, 4], [2, 4], [3, 4], [4, 4], [4, 3], [4, 2], [4, 1], [4, 0], [5, 0],
-      [6, 0], [6, 1], [6, 2], [6, 3], [6, 4], [7, 4], [8, 4], [9, 4], [10, 4], [10, 5],
-      [10, 6], [9, 6], [8, 6], [7, 6], [6, 6], [6, 7], [6, 8], [6, 9], [6, 10], [5, 10],
-      [4, 10], [4, 9], [4, 8], [4, 7], [4, 6], [3, 6], [2, 6], [1, 6], [0, 6], [0, 5]
-    ];
-    const GOAL = [
-      [[1, 5], [2, 5], [3, 5], [4, 5]],
-      [[5, 1], [5, 2], [5, 3], [5, 4]],
-      [[9, 5], [8, 5], [7, 5], [6, 5]],
-      [[5, 9], [5, 8], [5, 7], [5, 6]]
-    ];
-    const HOME = [
-      [[0, 0], [1, 0], [0, 1], [1, 1]],
-      [[9, 0], [10, 0], [9, 1], [10, 1]],
-      [[9, 9], [10, 9], [9, 10], [10, 10]],
-      [[0, 9], [1, 9], [0, 10], [1, 10]]
-    ];
-    const TRACK_LEN = 40;
-    const LAST_GOAL = 43;
-    const HOME_POS = -1;
+  <div class="side">
+    <div class="panel" id="setup">
+      <div class="llm-setup name-setup">
+        <label for="player-name">Your name:</label>
+        <input type="text" id="player-name" maxlength="20" autocomplete="nickname">
+        <label for="player-role">Who you are to ze family:</label>
+        <textarea id="player-role" rows="2" maxlength="120"></textarea>
+      </div>
+      <div class="panel-title">Choose your color, bitte:</div>
+      <div class="color-choice" id="color-choice"></div>
+      <div class="llm-setup">
+        <label for="api-key">🤖 Play against Claude? Enter your <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">Claude API key</a>:</label>
+        <input type="password" id="api-key" placeholder="sk-ant-…" autocomplete="off" spellcheck="false">
+        <div class="model-row">
+          <select id="llm-model" aria-label="Claude model">
+            <option value="claude-haiku-5-5">Haiku 5.5 (schnell)</option>
+            <option value="claude-haiku-5-5:high">Haiku 5.5, high effort</option>
+            <option value="claude-sonnet-5-5">Sonnet 5.5 (clever)</option>
+            <option value="claude-sonnet-5-5:medium">Sonnet 5.5, medium effort</option>
+            <option value="claude-sonnet-5-5:low">Sonnet 5.5, low effort</option>
+          </select>
+          <label title="Claude thinks before every move: smarter, but slower and pricier"><input type="checkbox" id="llm-thinking">🧠 Thinking</label>
+        </div>
+        <div id="key-status" aria-live="polite"></div>
+        <small>No key = ze classic opponents. Ze key stays only in zis tab's memory and goes directly to Anthropic.</small>
+      </div>
+    </div>
 
-    const COLORS = [
-      {name: "Red", col: "#E00000", tint: "#FFB3B3"},
-      {name: "Blue", col: "#0040FF", tint: "#B3C6FF"},
-      {name: "Green", col: "#00A000", tint: "#B3F0B3"},
-      {name: "Yellow", col: "#FFD000", tint: "#FFF2A0"}
-    ];
-    // Ze family at ze kitchen table; see assets/llm.js for vat each part is for.
-    const CAST = {
-      people: {
-        "Onkel Heinz": "Uncle Heinz, 63, retired car dealer. Competitive and proud of his tactics; talks more when he is ahead and gets terse and a bit sulky when he is behind. Good-natured underneath.",
-        "Tante Gisela": "Aunt Gisela, 67, retired primary-school teacher. Observant and dry; points out other people's mistakes politely but pointedly. Has been needling her younger brother Heinz for sixty years.",
-        "Opa Willi": "Grandpa Willi, 84, retired carpenter. A man of few words with a wry sense of humour. Patient, rarely excited, plays cautiously.",
-        "Oma Erna": "Grandma Erna, 81. Warm and chatty, cheers the others on, especially the younger ones. Quietly very competitive: when she knocks someone off she apologises, but she isn't really sorry."
-      },
-      ties: "Heinz and Gisela are siblings; Willi and Erna are married.",
-      guest: {nick: "Spieler", role: "Willi and Erna's grandchild"},
-      occasion: "a family game night",
-      whispers: "suggest teaming up against whoever is ahead, grumble to your sibling or spouse about someone else, " +
-        "a quiet dig, a word of comfort for someone who keeps getting knocked off",
-      example: (a, b) => ({to: "\"" + a + ", that was mean\" or \"You're getting lucky, " + b + "\"", about: "\"" + a + " is being mean\""}),
-      language: "Speak English. You are German, so an occasional German word fits, but don't spell out an accent."
-    };
-    const OPPONENT_NAMES = Object.keys(CAST.people);
-    const PIPS = {
-      1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8]
-    };
+    <div class="panel" id="players-panel" hidden>
+      <div class="panel-title">Ze Players</div>
+      <ul class="players" id="players"></ul>
+    </div>
 
-    const gridEl = document.getElementById("grid");
-    const linesEl = document.getElementById("lines");
-    const diceEl = document.getElementById("dice");
-    const rollBtn = document.getElementById("roll-btn");
-    const statusEl = document.getElementById("status");
-    const logEl = document.getElementById("log");
-    const setupEl = document.getElementById("setup");
-    const playersPanelEl = document.getElementById("players-panel");
-    const playersEl = document.getElementById("players");
-    const newGameBtn = document.getElementById("new-game");
-    const apiKeyEl = document.getElementById("api-key");
-    const playerNameEl = document.getElementById("player-name");
-    const playerRoleEl = document.getElementById("player-role");
-    const modelEl = document.getElementById("llm-model");
-    const thinkingEl = document.getElementById("llm-thinking");
-    const keyStatusEl = document.getElementById("key-status");
-    const talk = LLM.tableTalk({log: log, render: render, row: document.getElementById("comment-row")});
+    <div class="panel">
+      <div class="dice-area">
+        <div class="dice" id="dice" aria-live="polite" aria-label="Dice"></div>
+        <button id="roll-btn" disabled>Roll ze dice!</button>
+      </div>
+      <div id="comment-row" hidden>
+        <input type="text" id="comment" maxlength="100" placeholder="💬 Say something (optional)" aria-label="Comment for your next move (optional)">
+        <span class="comment-to" role="group" aria-label="Who hears your comment privately"></span>
+      </div>
+    </div>
 
-    const cells = {};
-    let players = [];
-    let current = 0;
-    let phase = "setup"; // setup | roll | move | busy | over
-    let dice = 6;
-    let triesLeft = 1;
-    let legal = [];
-    let placements = [];
-    let timer = null;
-    let gameId = 0;
-    let llm = null; // {key, model} while Claude plays ze opponents
-    let llmAbort = new AbortController();
-    let events = []; // what happened, for ze "Since last" part of ze prompts
+    <div class="panel">
+      <div id="status" aria-live="polite">Choose a color to start ze game, ja?</div>
+    </div>
 
-    // ---------- Board construction ----------
+    <div class="panel">
+      <div class="panel-title">Vat happened so far</div>
+      <ul id="log"></ul>
+    </div>
 
-    function key(x, y) {
-      return x + "," + y;
+    <button id="new-game" hidden>Neues Spiel! (New game)</button>
+  </div>
+</div>
+
+<div class="instructions rules">
+  <strong>Ze Rules (die Spielregeln):</strong>
+  <ul>
+    <li>Only vith a <b>6</b> does a piece come out of ze house onto your start field, ze one marked "A" for <i>Anfang</i>. If you throw a 6, you must come out, and zen you may roll again. Jawohl!</li>
+    <li>As long as pieces are still vaiting in ze house, you must clear ze start field. No standing around!</li>
+    <li>Ven you have no piece on ze board, you get three tries to throw a 6.</li>
+    <li>Land on an opponent's piece and – zack! – it goes back into ze house.</li>
+    <li>You must reach ze goal fields vith ze exact number, and in ze goal you may not jump over anybody.</li>
+    <li>Ze first one vith all four pieces in ze goal is ze vinner!</li>
+  </ul>
+</div>
+
+<hr class="thick">
+
+<script src="../assets/llm.js"></script>
+<script>
+  // Board geometry on an 11x11 grid, as [x, y]. The track runs clockwise.
+  const TRACK = [
+    [0, 4], [1, 4], [2, 4], [3, 4], [4, 4], [4, 3], [4, 2], [4, 1], [4, 0], [5, 0],
+    [6, 0], [6, 1], [6, 2], [6, 3], [6, 4], [7, 4], [8, 4], [9, 4], [10, 4], [10, 5],
+    [10, 6], [9, 6], [8, 6], [7, 6], [6, 6], [6, 7], [6, 8], [6, 9], [6, 10], [5, 10],
+    [4, 10], [4, 9], [4, 8], [4, 7], [4, 6], [3, 6], [2, 6], [1, 6], [0, 6], [0, 5]
+  ];
+  const GOAL = [
+    [[1, 5], [2, 5], [3, 5], [4, 5]],
+    [[5, 1], [5, 2], [5, 3], [5, 4]],
+    [[9, 5], [8, 5], [7, 5], [6, 5]],
+    [[5, 9], [5, 8], [5, 7], [5, 6]]
+  ];
+  const HOME = [
+    [[0, 0], [1, 0], [0, 1], [1, 1]],
+    [[9, 0], [10, 0], [9, 1], [10, 1]],
+    [[9, 9], [10, 9], [9, 10], [10, 10]],
+    [[0, 9], [1, 9], [0, 10], [1, 10]]
+  ];
+  const TRACK_LEN = 40;
+  const LAST_GOAL = 43;
+  const HOME_POS = -1;
+
+  const COLORS = [
+    {name: "Red", col: "#E00000", tint: "#FFB3B3"},
+    {name: "Blue", col: "#0040FF", tint: "#B3C6FF"},
+    {name: "Green", col: "#00A000", tint: "#B3F0B3"},
+    {name: "Yellow", col: "#FFD000", tint: "#FFF2A0"}
+  ];
+  // Ze family at ze kitchen table; see assets/llm.js for vat each part is for.
+  const CAST = {
+    people: {
+      "Onkel Heinz": "Uncle Heinz, 63, retired car dealer. Competitive and proud of his tactics; talks more when he is ahead and gets terse and a bit sulky when he is behind. Good-natured underneath.",
+      "Tante Gisela": "Aunt Gisela, 67, retired primary-school teacher. Observant and dry; points out other people's mistakes politely but pointedly. Has been needling her younger brother Heinz for sixty years.",
+      "Opa Willi": "Grandpa Willi, 84, retired carpenter. A man of few words with a wry sense of humour. Patient, rarely excited, plays cautiously.",
+      "Oma Erna": "Grandma Erna, 81. Warm and chatty, cheers the others on, especially the younger ones. Quietly very competitive: when she knocks someone off she apologises, but she isn't really sorry."
+    },
+    ties: "Heinz and Gisela are siblings; Willi and Erna are married.",
+    guest: {nick: "Spieler", role: "Willi and Erna's grandchild"},
+    occasion: "a family game night",
+    whispers: "suggest teaming up against whoever is ahead, grumble to your sibling or spouse about someone else, " +
+      "a quiet dig, a word of comfort for someone who keeps getting knocked off",
+    example: (a, b) => ({to: "\"" + a + ", that was mean\" or \"You're getting lucky, " + b + "\"", about: "\"" + a + " is being mean\""}),
+    language: "Speak English. You are German, so an occasional German word fits, but don't spell out an accent.",
+    text: {
+      checking: "Checking ze key … Moment, bitte!",
+      token: "✗ Zis is a Claude Code subscription token, not an API key. Create an API key (sk-ant-api…) at platform.claude.com/settings/keys.",
+      keyFails: reason => "✗ Ze key does not vork: " + reason + ". Fix it, or empty ze field for ze classic opponents.",
+      keyLost: reason => "Ze API key does not vork (" + reason + ") – ze others play vithout Claude now.",
+      lost: (name, reason) => name + " lost ze connection to Claude (" + reason + ")."
     }
+  };
+  const OPPONENT_NAMES = Object.keys(CAST.people);
+  const PIPS = {
+    1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8]
+  };
 
-    function addField(x, y, cls, color, label) {
-      const field = document.createElement("div");
-      field.className = "field " + cls;
-      if (color !== undefined) {
-        field.style.setProperty("--col", COLORS[color].col);
-        field.style.setProperty("--tint", COLORS[color].tint);
+  const gridEl = document.getElementById("grid");
+  const linesEl = document.getElementById("lines");
+  const diceEl = document.getElementById("dice");
+  const rollBtn = document.getElementById("roll-btn");
+  const statusEl = document.getElementById("status");
+  const logEl = document.getElementById("log");
+  const log = LLM.logger(logEl, true);
+  const setupEl = document.getElementById("setup");
+  const playersPanelEl = document.getElementById("players-panel");
+  const playersEl = document.getElementById("players");
+  const newGameBtn = document.getElementById("new-game");
+  const playerNameEl = document.getElementById("player-name");
+  const playerRoleEl = document.getElementById("player-role");
+  const talk = LLM.tableTalk({log: log, render: render, row: document.getElementById("comment-row")});
+
+  const cells = {};
+  let players = [];
+  let current = 0;
+  let phase = "setup"; // setup | roll | move | busy | over
+  let dice = 6;
+  let triesLeft = 1;
+  let legal = [];
+  let placements = [];
+  let timer = null;
+  let gameId = 0;
+  let llm = null; // {key, model} while Claude plays ze opponents
+  let llmAbort = new AbortController();
+  let events = []; // what happened, for ze "Since last" part of ze prompts
+
+  // ---------- Board construction ----------
+
+  function key(x, y) {
+    return x + "," + y;
+  }
+
+  function addField(x, y, cls, color, label) {
+    const field = document.createElement("div");
+    field.className = "field " + cls;
+    if (color !== undefined) {
+      field.style.setProperty("--col", COLORS[color].col);
+      field.style.setProperty("--tint", COLORS[color].tint);
+    }
+    if (label) field.innerHTML = "<span class=\"label\">" + label + "</span>";
+    cells[key(x, y)].appendChild(field);
+  }
+
+  function buildBoard() {
+    for (let y = 0; y < 11; y++) {
+      for (let x = 0; x < 11; x++) {
+        const cell = document.createElement("div");
+        cell.className = "cell";
+        cells[key(x, y)] = cell;
+        gridEl.appendChild(cell);
       }
-      if (label) field.innerHTML = "<span class=\"label\">" + label + "</span>";
-      cells[key(x, y)].appendChild(field);
     }
-
-    function buildBoard() {
-      for (let y = 0; y < 11; y++) {
-        for (let x = 0; x < 11; x++) {
-          const cell = document.createElement("div");
-          cell.className = "cell";
-          cells[key(x, y)] = cell;
-          gridEl.appendChild(cell);
-        }
-      }
-      TRACK.forEach(([x, y], i) => {
-        const startOf = i % 10 === 0 ? i / 10 : undefined;
-        addField(x, y, startOf === undefined ? "track" : "start", startOf, startOf === undefined ? "" : "A");
-      });
-      for (let c = 0; c < 4; c++) {
-        GOAL[c].forEach(([x, y]) => addField(x, y, "goal", c, ""));
-        HOME[c].forEach(([x, y]) => addField(x, y, "home", c, ""));
-      }
-      cells[key(5, 5)].innerHTML = "<span class=\"center-mark\" aria-hidden=\"true\">🎲</span>";
-
-      // Connecting lines behind the fields
-      const center = ([x, y]) => (x * 42 + 20) + "," + (y * 42 + 20);
-      let svg = "<polygon points=\"" + TRACK.map(center).join(" ") +
-        "\" fill=\"none\" stroke=\"#000\" stroke-width=\"3\"/>";
-      for (let c = 0; c < 4; c++) {
-        const entry = TRACK[(c * 10 + TRACK_LEN - 1) % TRACK_LEN];
-        svg += "<polyline points=\"" + [entry].concat(GOAL[c]).map(center).join(" ") +
-          "\" fill=\"none\" stroke=\"" + COLORS[c].col + "\" stroke-width=\"3\"/>";
-      }
-      linesEl.innerHTML = svg;
-
-      for (let i = 0; i < 9; i++) {
-        diceEl.insertAdjacentHTML("beforeend", "<div class=\"pip\"></div>");
-      }
+    TRACK.forEach(([x, y], i) => {
+      const startOf = i % 10 === 0 ? i / 10 : undefined;
+      addField(x, y, startOf === undefined ? "track" : "start", startOf, startOf === undefined ? "" : "A");
+    });
+    for (let c = 0; c < 4; c++) {
+      GOAL[c].forEach(([x, y]) => addField(x, y, "goal", c, ""));
+      HOME[c].forEach(([x, y]) => addField(x, y, "home", c, ""));
     }
+    cells[key(5, 5)].innerHTML = "<span class=\"center-mark\" aria-hidden=\"true\">🎲</span>";
 
-    function pawnSvg(color) {
-      return "<svg width=\"30\" height=\"36\" viewBox=\"0 0 30 36\" aria-hidden=\"true\">" +
-        "<g fill=\"" + COLORS[color].col + "\" stroke=\"#000\" stroke-width=\"1.5\">" +
-        "<ellipse cx=\"15\" cy=\"31\" rx=\"11\" ry=\"3.5\"/>" +
-        "<path d=\"M8 31 C8 24 11 20 13 16 L17 16 C19 20 22 24 22 31 Z\"/>" +
-        "<circle cx=\"15\" cy=\"10\" r=\"6.5\"/></g>" +
-        "<circle cx=\"13\" cy=\"8\" r=\"2\" fill=\"#fff\" opacity=\"0.7\"/></svg>";
+    // Connecting lines behind the fields
+    const center = ([x, y]) => (x * 42 + 20) + "," + (y * 42 + 20);
+    let svg = "<polygon points=\"" + TRACK.map(center).join(" ") +
+      "\" fill=\"none\" stroke=\"#000\" stroke-width=\"3\"/>";
+    for (let c = 0; c < 4; c++) {
+      const entry = TRACK[(c * 10 + TRACK_LEN - 1) % TRACK_LEN];
+      svg += "<polyline points=\"" + [entry].concat(GOAL[c]).map(center).join(" ") +
+        "\" fill=\"none\" stroke=\"" + COLORS[c].col + "\" stroke-width=\"3\"/>";
     }
+    linesEl.innerHTML = svg;
 
-    // ---------- Rules ----------
-
-    function cellOf(color, pos, pieceIdx) {
-      if (pos === HOME_POS) return HOME[color][pieceIdx];
-      if (pos >= TRACK_LEN) return GOAL[color][pos - TRACK_LEN];
-      return TRACK[(color * 10 + pos) % TRACK_LEN];
+    for (let i = 0; i < 9; i++) {
+      diceEl.insertAdjacentHTML("beforeend", "<div class=\"pip\"></div>");
     }
+  }
 
-    function absolute(color, pos) {
-      return (color * 10 + pos) % TRACK_LEN;
-    }
+  function pawnSvg(color) {
+    return "<svg width=\"30\" height=\"36\" viewBox=\"0 0 30 36\" aria-hidden=\"true\">" +
+      "<g fill=\"" + COLORS[color].col + "\" stroke=\"#000\" stroke-width=\"1.5\">" +
+      "<ellipse cx=\"15\" cy=\"31\" rx=\"11\" ry=\"3.5\"/>" +
+      "<path d=\"M8 31 C8 24 11 20 13 16 L17 16 C19 20 22 24 22 31 Z\"/>" +
+      "<circle cx=\"15\" cy=\"10\" r=\"6.5\"/></g>" +
+      "<circle cx=\"13\" cy=\"8\" r=\"2\" fill=\"#fff\" opacity=\"0.7\"/></svg>";
+  }
 
-    function legalMoves(p, roll) {
-      const own = p.pieces;
-      const moves = [];
-      own.forEach((pos, i) => {
-        if (pos === HOME_POS) {
-          if (roll === 6 && !own.includes(0)) moves.push({piece: i, from: pos, to: 0});
-          return;
-        }
-        const to = pos + roll;
-        if (to > LAST_GOAL) return;
-        if (to >= TRACK_LEN) {
-          // No jumping over own pieces inside the goal
-          for (let g = Math.max(pos + 1, TRACK_LEN); g <= to; g++) {
-            if (own.includes(g)) return;
-          }
-        } else if (own.includes(to)) {
-          return;
-        }
-        moves.push({piece: i, from: pos, to: to});
-      });
+  // ---------- Rules ----------
 
-      const bringOut = moves.filter(m => m.from === HOME_POS);
-      if (bringOut.length) return bringOut;
+  function cellOf(color, pos, pieceIdx) {
+    if (pos === HOME_POS) return HOME[color][pieceIdx];
+    if (pos >= TRACK_LEN) return GOAL[color][pos - TRACK_LEN];
+    return TRACK[(color * 10 + pos) % TRACK_LEN];
+  }
 
-      const onStart = own.indexOf(0);
-      if (onStart >= 0 && own.includes(HOME_POS)) {
-        const clearStart = moves.find(m => m.piece === onStart);
-        if (clearStart) return [clearStart];
-      }
-      return moves;
-    }
+  function absolute(color, pos) {
+    return (color * 10 + pos) % TRACK_LEN;
+  }
 
-    // A player without a movable piece on the board gets three tries to roll a 6.
-    function isStuck(p) {
-      return p.pieces.every(pos => {
-        if (pos === HOME_POS) return true;
-        if (pos < TRACK_LEN) return false;
-        for (let g = pos + 1; g <= LAST_GOAL; g++) {
-          if (!p.pieces.includes(g)) return false;
-        }
-        return true;
-      });
-    }
-
-    function victimAt(p, to) {
-      if (to >= TRACK_LEN) return null;
-      const abs = absolute(p.color, to);
-      for (const other of players) {
-        if (other === p) continue;
-        const idx = other.pieces.findIndex(pos => pos >= 0 && pos < TRACK_LEN && absolute(other.color, pos) === abs);
-        if (idx >= 0) return {player: other, piece: idx};
-      }
-      return null;
-    }
-
-    function threatAt(p, abs) {
-      let threat = 0;
-      for (const other of players) {
-        if (other === p || other.finished) continue;
-        other.pieces.forEach(pos => {
-          if (pos < 0 || pos >= TRACK_LEN) return;
-          const dist = (abs - absolute(other.color, pos) + TRACK_LEN) % TRACK_LEN;
-          if (dist >= 1 && dist <= 6 && pos + dist < TRACK_LEN) threat++;
-        });
-        if (other.pieces.includes(HOME_POS) && absolute(other.color, 0) === abs) threat++;
-      }
-      return threat;
-    }
-
-    function scoreMove(p, m) {
-      let score = Math.random() * 3;
-      const victim = victimAt(p, m.to);
-      if (victim) score += 80 + victim.player.pieces[victim.piece] * 0.5;
-      if (m.from === HOME_POS) score += 50;
-      if (m.to >= TRACK_LEN && m.from < TRACK_LEN) score += 60;
-      if (m.to < TRACK_LEN && threatAt(p, absolute(p.color, m.to))) score -= 25 + m.to * 0.3;
-      if (m.from >= 0 && m.from < TRACK_LEN && threatAt(p, absolute(p.color, m.from))) score += 20 + m.from * 0.3;
-      score += m.to * 0.2;
-      return score;
-    }
-
-    function bestMove(p) {
-      return legal.map(m => ({m: m, score: scoreMove(p, m)})).reduce((a, b) => (b.score > a.score ? b : a)).m;
-    }
-
-    // ---------- Claude opponents ----------
-
-    const nameFor = LLM.nameFor;
-
-    // Ze LLM sees everything from its own start field: 1 = own start, 40 = last field before its goal.
-
-    function fmtPos(viewer, owner, pos) {
-      if (pos === HOME_POS) return "H";
-      if (pos >= TRACK_LEN) return owner === viewer ? "G" + (pos - TRACK_LEN + 1) : "goal";
-      return String((absolute(owner.color, pos) - viewer.color * 10 + TRACK_LEN) % TRACK_LEN + 1);
-    }
-
-    // Who could knock off a piece on absolute field abs with ze next roll
-    function dangerAt(p, abs) {
-      const notes = [];
-      for (const other of players) {
-        if (other === p || other.finished) continue;
-        const dists = [];
-        other.pieces.forEach(pos => {
-          if (pos < 0 || pos >= TRACK_LEN) return;
-          const dist = (abs - absolute(other.color, pos) + TRACK_LEN) % TRACK_LEN;
-          if (dist >= 1 && dist <= 6 && pos + dist < TRACK_LEN) dists.push(dist);
-        });
-        if (dists.length) notes.push(nameFor(other) + " " + dists.sort().join(",") + " behind");
-        if (other.pieces.includes(HOME_POS) && absolute(other.color, 0) === abs) notes.push(nameFor(other) + "'s start");
-      }
-      return notes;
-    }
-
-    function describeMove(p, m) {
-      const notes = [];
-      const victim = victimAt(p, m.to);
-      if (victim) {
-        const lost = victim.player.pieces[victim.piece] + 1;
-        notes.push("hits " + nameFor(victim.player) + ": their piece goes back to the house and loses " + lost + " fields");
-      }
-      if (m.to >= TRACK_LEN) {
-        if (m.from < TRACK_LEN) notes.push("goal");
-      } else {
-        const danger = dangerAt(p, absolute(p.color, m.to));
-        notes.push(danger.length ? "danger: " + danger.join(", ") : "safe");
-      }
-      if (m.from >= 0 && m.from < TRACK_LEN && dangerAt(p, absolute(p.color, m.from)).length) notes.push("escapes");
-      return (fmtPos(p, p, m.from) + "→" + fmtPos(p, p, m.to) + " " + notes.join("; ")).trim();
-    }
-
-    function who(viewer, q) {
-      return q === viewer ? "you" : nameFor(q);
-    }
-
-    function formatEvent(viewer, e) {
-      const own = e.p === viewer;
-      const name = own ? "You" : nameFor(e.p);
-      const quote = LLM.heard(e, viewer, own);
-      if (e.remark) return own || !quote ? "" : name + ":" + quote;
-      if (e.yielded) return name + " gave up";
-      if (e.place) return name + " finished, Platz " + e.place;
-      if (e.from === undefined) return name + " " + e.roll + ": no move" + quote;
-      let text = name + " " + e.roll + ": " + fmtPos(viewer, e.p, e.from) + "→" + fmtPos(viewer, e.p, e.to);
-      if (e.victim) text += " hits " + who(viewer, e.victim);
-      return text + quote;
-    }
-
-    // Ze human always begins; play goes on clockwise by color from zere.
-    function turnOrder() {
-      const first = players.findIndex(q => q.human);
-      return players.slice(first).concat(players.slice(0, first));
-    }
-
-    function systemPrompt(p) {
-      const others = players.filter(q => q !== p);
-      return [
-        "You are " + p.name + ", playing \"Mensch ärgere dich nicht\" (German Ludo) at the kitchen table. Your color: " + COLORS[p.color].name + ".",
-        ...LLM.introPrompt(CAST, p, others, q => COLORS[q.color].name),
-        "Turn order: " + turnOrder().map(nameFor).join(" → ") + ", then around again. " + nameFor(turnOrder()[0]) + " rolls first.",
-        "",
-        "Rules (the game enforces them; you only choose among the options you are given):",
-        "- 4 pieces start in the house (H). A 6 brings one out onto your start field; you must do that, and you must clear your start field while pieces wait in the house.",
-        "- 40 fields clockwise, then your goal fields G1–G4. The goal needs the exact count; no jumping over own pieces in the goal.",
-        "- Landing on an opponent sends it back to its house. A 6 gives another roll. With no piece to move: three tries to roll a 6.",
-        "- First with all 4 pieces in the goal wins; the others play on for the places. A player may give up when it is hopeless; their pieces leave the board.",
-        "- Progress counts the fields a player's pieces have covered; whoever has the most is ahead. A knocked-off piece loses all its progress, " +
-          "so knocking off the leader's pieces is how you hold them back, and having your own knocked off hurts most when they were far along.",
-        "",
-        "Field numbers are from YOUR view: 1 = your start field, 40 = last field before your goal. Opponents' pieces use your numbering too; \"goal\" = in their own goal.",
-        "Opponents' start fields in your numbering: " + others.map(q => nameFor(q) + " " + fmtPos(p, q, 0)).join(", ") + ".",
-        "",
-        "You get two kinds of messages. Both contain:",
-        "Since last: what happened since your last message: \"Name roll: from→to\", maybe \"hits X\", quoted remarks. " +
-          "\"(to you privately: ...)\" is something only you heard.",
-        "Board: every player's pieces. Progress: fields covered by each player, and who is ahead and behind. Knock-offs so far: who hit whom how often.",
-        "",
-        "1. \"Your turn\" adds Roll and Options: numbered moves with notes: hits X; goal; danger: who could hit you there next turn " +
-          "(\"" + nameFor(others[0]) + " 3 behind\" = 3 fields behind, \"" + nameFor(others[0]) + "'s start\" = they can come out onto it); " +
-          "safe; escapes = leaves a field in danger. " +
-          "\"none\" means you cannot move. \"Y) yield\" appears when giving up is allowed.",
-        "Reply with these lines:",
-        "T: your strategic thought (nobody hears it), max 15 words",
-        "M: option number, or Y to give up (only when it is truly hopeless), or - when there are no options",
-        "C: what you say to the table, or - to say nothing",
-        "",
-        "2. \"React: ...\" tells you what just happened: the game starts, your piece was knocked off, someone finished or gave up, or the game is over. Reply with:",
-        "C: what you say to the table, or - to say nothing",
-        "",
-        ...LLM.talkPrompt(CAST, p, others)
-      ].join("\n");
-    }
-
-    // Fields q's pieces have covered: 1 on the start field, 41–44 in the goal
-    function progress(q) {
-      return q.pieces.reduce((sum, pos) => sum + (pos === HOME_POS ? 0 : pos + 1), 0);
-    }
-
-    // Since last, Board, Progress and Knock-offs, from p's view
-    function situation(p) {
-      const since = [];
-      const noMove = e => e.from === undefined && !e.place && !e.yielded && !e.remark;
-      events.slice(p.seen).forEach((e, i, list) => {
-        const prev = list[i - 1];
-        // Merge failed tries in a row: "Heinz 2,5,1: no move"
-        if (prev && prev.p === e.p && noMove(prev) && noMove(e)) {
-          since[since.length - 1] = since[since.length - 1].replace(": no move", "," + e.roll + ": no move");
-        } else {
-          since.push(formatEvent(p, e));
-        }
-      });
-      const board = [p].concat(players.filter(q => q !== p)).map(q =>
-        (q === p ? "You" : nameFor(q)) + "(" + COLORS[q.color].name + ") " +
-        (q.yielded ? "gave up" : q.pieces.map(pos => fmtPos(p, q, pos)).join(",")));
-      const tally = {};
-      events.forEach(e => {
-        if (e.victim) {
-          const pair = who(p, e.p) + "→" + who(p, e.victim);
-          tally[pair] = (tally[pair] || 0) + 1;
-        }
-      });
-      const hits = Object.keys(tally).map(pair => pair + " " + tally[pair]);
-      const racing = [p].concat(players.filter(q => q !== p && !q.yielded));
-      const name = q => q === p ? "You" : nameFor(q);
-      const ranks = LLM.standing(racing, progress, name, false);
-      return "Since last: " + (since.filter(Boolean).join("; ") || "-") + "\n" + talk.privateTalks(p) +
-        "Board: " + board.join(" | ") + "\n" +
-        "Progress (more is better): " + racing.map(q => name(q) + " " + progress(q)).join(", ") + (ranks ? ". " + ranks : "") +
-        (hits.length ? "\nKnock-offs so far: " + hits.join(", ") : "");
-    }
-
-    function turnPrompt(p, options, canYield) {
-      return "Your turn\n" + situation(p) + "\n" +
-        "Roll: " + dice + "\n" +
-        "Options:" + (options.length ? "\n" + options.map((m, i) => (i + 1) + ") " + describeMove(p, m)).join("\n") : " none") +
-        (canYield ? "\nY) yield" : "");
-    }
-
-    function reactPrompt(p, cause) {
-      return "React: " + cause + "\n" + situation(p);
-    }
-
-    // Giving up is only offered once someone is clearly ahead.
-    function mayYield(p) {
-      const inGoal = q => q.pieces.filter(pos => pos >= TRACK_LEN).length;
-      return players.some(q => q !== p && !q.yielded && inGoal(q) - inGoal(p) >= 2);
-    }
-
-    async function chooseColor(color) {
-      const key = apiKeyEl.value.trim();
-      keyStatusEl.className = "";
-      if (!key) {
-        keyStatusEl.textContent = "";
-        startGame(color, null);
+  function legalMoves(p, roll) {
+    const own = p.pieces;
+    const moves = [];
+    own.forEach((pos, i) => {
+      if (pos === HOME_POS) {
+        if (roll === 6 && !own.includes(0)) moves.push({piece: i, from: pos, to: 0});
         return;
       }
-      const controls = setupEl.querySelectorAll("button, input, select");
-      controls.forEach(el => el.disabled = true);
-      keyStatusEl.textContent = "Checking ze key … Moment, bitte!";
-      try {
-        const model = modelEl.value;
-        const name = await LLM.checkKey(key, model);
-        keyStatusEl.textContent = "";
-        startGame(color, {key: key, model: model, name: name, thinking: thinkingEl.checked});
-      } catch (err) {
-        keyStatusEl.className = "failed";
-        if (err.name === "SubscriptionTokenError") {
-          keyStatusEl.textContent = "✗ Zis is a Claude Code subscription token, not an API key. Create an API key (sk-ant-api…) at platform.claude.com/settings/keys.";
-          return;
+      const to = pos + roll;
+      if (to > LAST_GOAL) return;
+      if (to >= TRACK_LEN) {
+        // No jumping over own pieces inside the goal
+        for (let g = Math.max(pos + 1, TRACK_LEN); g <= to; g++) {
+          if (own.includes(g)) return;
         }
-        keyStatusEl.textContent = "✗ Ze key does not vork: " + (err.name === "TimeoutError" ? "no answer from Anthropic" : err.message) +
-          ". Fix it, or empty ze field for ze classic opponents.";
-      } finally {
-        controls.forEach(el => el.disabled = false);
+      } else if (own.includes(to)) {
+        return;
       }
-    }
+      moves.push({piece: i, from: pos, to: to});
+    });
 
-    async function askClaude(p, prompt) {
-      const text = await LLM.ask(llm, p, prompt, llmAbort.signal);
-      p.seen = events.length;
-      return text;
-    }
+    const bringOut = moves.filter(m => m.from === HOME_POS);
+    if (bringOut.length) return bringOut;
 
-    // Private remarks can go to anyone still at ze table.
-    function readReply(p, text) {
-      return LLM.readReply(p, text, players.filter(q => q !== p && !q.yielded));
+    const onStart = own.indexOf(0);
+    if (onStart >= 0 && own.includes(HOME_POS)) {
+      const clearStart = moves.find(m => m.piece === onStart);
+      if (clearStart) return [clearStart];
     }
+    return moves;
+  }
 
-    function llmFailed(p, err, id) {
-      if (id !== gameId) return "";
-      if (LLM.isKeyError(err)) {
-        if (llm) log("Ze API key does not vork (" + err.message + ") – ze others play vithout Claude now.");
-        llm = null;
-        talk.hide();
-      } else {
-        log(p.name + " lost ze connection to Claude (" + (err.name === "TimeoutError" ? "timeout" : err.message) + ").");
+  // A player without a movable piece on the board gets three tries to roll a 6.
+  function isStuck(p) {
+    return p.pieces.every(pos => {
+      if (pos === HOME_POS) return true;
+      if (pos < TRACK_LEN) return false;
+      for (let g = pos + 1; g <= LAST_GOAL; g++) {
+        if (!p.pieces.includes(g)) return false;
       }
-      return "";
-    }
+      return true;
+    });
+  }
 
-    // A Claude player's own turn, also vhen it has only one move or none
-    function claudeTurn(p) {
-      // Pieces in ze same place (only in ze house) make ze same move.
-      const options = legal.filter((m, i) => legal.findIndex(o => o.from === m.from && o.to === m.to) === i);
-      const canYield = mayYield(p);
-      const id = gameId;
-      setStatus(p.name + " is thinking … 🤖");
-      askClaude(p, turnPrompt(p, options, canYield)).catch(err => llmFailed(p, err, id)).then(text => {
-        if (id !== gameId) return;
-        const reply = readReply(p, text);
-        const choice = reply.move.toUpperCase();
-        const say = reply.say;
-        const whisper = reply.whisper;
-        talk.show(p, say, reply.thought, whisper);
-        if (choice === "Y" && canYield) {
-          if (say || whisper) events.push({p: p, remark: true, say: say, whisper: whisper});
-          giveUp(p);
-          return;
-        }
-        if (!options.length) {
-          Object.assign(events[events.length - 1], {say: say, whisper: whisper});
-          later(nextTurn, 400);
-          return;
-        }
-        let m = options[parseInt(choice, 10) - 1];
-        if (m) {
-          Object.assign(m, {say: say, whisper: whisper});
-        } else {
-          if (text) log(p.name + " mumbles something confusing and plays by instinct.");
-          m = bestMove(p);
-        }
-        later(() => move(m), 300);
+  function victimAt(p, to) {
+    if (to >= TRACK_LEN) return null;
+    const abs = absolute(p.color, to);
+    for (const other of players) {
+      if (other === p) continue;
+      const idx = other.pieces.findIndex(pos => pos >= 0 && pos < TRACK_LEN && absolute(other.color, pos) === abs);
+      if (idx >= 0) return {player: other, piece: idx};
+    }
+    return null;
+  }
+
+  function threatAt(p, abs) {
+    let threat = 0;
+    for (const other of players) {
+      if (other === p || other.finished) continue;
+      other.pieces.forEach(pos => {
+        if (pos < 0 || pos >= TRACK_LEN) return;
+        const dist = (abs - absolute(other.color, pos) + TRACK_LEN) % TRACK_LEN;
+        if (dist >= 1 && dist <= 6 && pos + dist < TRACK_LEN) threat++;
       });
+      if (other.pieces.includes(HOME_POS) && absolute(other.color, 0) === abs) threat++;
     }
+    return threat;
+  }
 
-    // Claude players react to vat just happened, all at once. cause(q) says vat, from q's view.
-    async function reactions(reactors, cause) {
-      reactors = reactors.filter(q => !q.human);
-      if (!llm || !reactors.length) return;
-      const id = gameId;
-      const status = statusEl.textContent;
-      setStatus(reactors.length > 1 ? "Ze others are talking …" : reactors[0].name + " has something to say …");
-      const texts = await Promise.all(reactors.map(q => askClaude(q, reactPrompt(q, cause(q))).catch(err => llmFailed(q, err, id))));
+  function scoreMove(p, m) {
+    let score = Math.random() * 3;
+    const victim = victimAt(p, m.to);
+    if (victim) score += 80 + victim.player.pieces[victim.piece] * 0.5;
+    if (m.from === HOME_POS) score += 50;
+    if (m.to >= TRACK_LEN && m.from < TRACK_LEN) score += 60;
+    if (m.to < TRACK_LEN && threatAt(p, absolute(p.color, m.to))) score -= 25 + m.to * 0.3;
+    if (m.from >= 0 && m.from < TRACK_LEN && threatAt(p, absolute(p.color, m.from))) score += 20 + m.from * 0.3;
+    score += m.to * 0.2;
+    return score;
+  }
+
+  function bestMove(p) {
+    return legal.map(m => ({m: m, score: scoreMove(p, m)})).reduce((a, b) => (b.score > a.score ? b : a)).m;
+  }
+
+  // ---------- Claude opponents ----------
+
+  const nameFor = LLM.nameFor;
+
+  // Ze LLM sees everything from its own start field: 1 = own start, 40 = last field before its goal.
+
+  function fmtPos(viewer, owner, pos) {
+    if (pos === HOME_POS) return "H";
+    if (pos >= TRACK_LEN) return owner === viewer ? "G" + (pos - TRACK_LEN + 1) : "goal";
+    return String((absolute(owner.color, pos) - viewer.color * 10 + TRACK_LEN) % TRACK_LEN + 1);
+  }
+
+  // Who could knock off a piece on absolute field abs with ze next roll
+  function dangerAt(p, abs) {
+    const notes = [];
+    for (const other of players) {
+      if (other === p || other.finished) continue;
+      const dists = [];
+      other.pieces.forEach(pos => {
+        if (pos < 0 || pos >= TRACK_LEN) return;
+        const dist = (abs - absolute(other.color, pos) + TRACK_LEN) % TRACK_LEN;
+        if (dist >= 1 && dist <= 6 && pos + dist < TRACK_LEN) dists.push(dist);
+      });
+      if (dists.length) notes.push(nameFor(other) + " " + dists.sort().join(",") + " behind");
+      if (other.pieces.includes(HOME_POS) && absolute(other.color, 0) === abs) notes.push(nameFor(other) + "'s start");
+    }
+    return notes;
+  }
+
+  function describeMove(p, m) {
+    const notes = [];
+    const victim = victimAt(p, m.to);
+    if (victim) {
+      const lost = victim.player.pieces[victim.piece] + 1;
+      notes.push("hits " + nameFor(victim.player) + ": their piece goes back to the house and loses " + lost + " fields");
+    }
+    if (m.to >= TRACK_LEN) {
+      if (m.from < TRACK_LEN) notes.push("goal");
+    } else {
+      const danger = dangerAt(p, absolute(p.color, m.to));
+      notes.push(danger.length ? "danger: " + danger.join(", ") : "safe");
+    }
+    if (m.from >= 0 && m.from < TRACK_LEN && dangerAt(p, absolute(p.color, m.from)).length) notes.push("escapes");
+    return (fmtPos(p, p, m.from) + "→" + fmtPos(p, p, m.to) + " " + notes.join("; ")).trim();
+  }
+
+  function who(viewer, q) {
+    return q === viewer ? "you" : nameFor(q);
+  }
+
+  function formatEvent(viewer, e) {
+    const own = e.p === viewer;
+    const name = own ? "You" : nameFor(e.p);
+    const quote = LLM.heard(e, viewer, own);
+    if (e.remark) return own || !quote ? "" : name + ":" + quote;
+    if (e.yielded) return name + " gave up";
+    if (e.place) return name + " finished, Platz " + e.place;
+    if (e.from === undefined) return name + " " + e.roll + ": no move" + quote;
+    let text = name + " " + e.roll + ": " + fmtPos(viewer, e.p, e.from) + "→" + fmtPos(viewer, e.p, e.to);
+    if (e.victim) text += " hits " + who(viewer, e.victim);
+    return text + quote;
+  }
+
+  // Ze human always begins; play goes on clockwise by color from zere.
+  function turnOrder() {
+    const first = players.findIndex(q => q.human);
+    return players.slice(first).concat(players.slice(0, first));
+  }
+
+  function systemPrompt(p) {
+    const others = players.filter(q => q !== p);
+    return [
+      "You are " + p.name + ", playing \"Mensch ärgere dich nicht\" (German Ludo) at the kitchen table. Your color: " + COLORS[p.color].name + ".",
+      ...LLM.introPrompt(CAST, p, others, q => COLORS[q.color].name),
+      "Turn order: " + turnOrder().map(nameFor).join(" → ") + ", then around again. " + nameFor(turnOrder()[0]) + " rolls first.",
+      "",
+      "Rules (the game enforces them; you only choose among the options you are given):",
+      "- 4 pieces start in the house (H). A 6 brings one out onto your start field; you must do that, and you must clear your start field while pieces wait in the house.",
+      "- 40 fields clockwise, then your goal fields G1–G4. The goal needs the exact count; no jumping over own pieces in the goal.",
+      "- Landing on an opponent sends it back to its house. A 6 gives another roll. With no piece to move: three tries to roll a 6.",
+      "- First with all 4 pieces in the goal wins; the others play on for the places. A player may give up when it is hopeless; their pieces leave the board.",
+      "- Progress counts the fields a player's pieces have covered; whoever has the most is ahead. A knocked-off piece loses all its progress, " +
+        "so knocking off the leader's pieces is how you hold them back, and having your own knocked off hurts most when they were far along.",
+      "",
+      "Field numbers are from YOUR view: 1 = your start field, 40 = last field before your goal. Opponents' pieces use your numbering too; \"goal\" = in their own goal.",
+      "Opponents' start fields in your numbering: " + others.map(q => nameFor(q) + " " + fmtPos(p, q, 0)).join(", ") + ".",
+      "",
+      "You get two kinds of messages. Both contain:",
+      "Since last: what happened since your last message: \"Name roll: from→to\", maybe \"hits X\", quoted remarks. " +
+        "\"(to you privately: ...)\" is something only you heard.",
+      "Board: every player's pieces. Progress: fields covered by each player, and who is ahead and behind. Knock-offs so far: who hit whom how often.",
+      "",
+      "1. \"Your turn\" adds Roll and Options: numbered moves with notes: hits X; goal; danger: who could hit you there next turn " +
+        "(\"" + nameFor(others[0]) + " 3 behind\" = 3 fields behind, \"" + nameFor(others[0]) + "'s start\" = they can come out onto it); " +
+        "safe; escapes = leaves a field in danger. " +
+        "\"none\" means you cannot move. \"Y) yield\" appears when giving up is allowed.",
+      "Reply with these lines:",
+      "T: your strategic thought (nobody hears it), max 15 words",
+      "M: option number, or Y to give up (only when it is truly hopeless), or - when there are no options",
+      "C: what you say to the table, or - to say nothing",
+      "",
+      "2. \"React: ...\" tells you what just happened: the game starts, your piece was knocked off, someone finished or gave up, or the game is over. Reply with:",
+      "C: what you say to the table, or - to say nothing",
+      "",
+      ...LLM.talkPrompt(CAST, p, others)
+    ].join("\n");
+  }
+
+  // Fields q's pieces have covered: 1 on the start field, 41–44 in the goal
+  function progress(q) {
+    return q.pieces.reduce((sum, pos) => sum + (pos === HOME_POS ? 0 : pos + 1), 0);
+  }
+
+  // Since last, Board, Progress and Knock-offs, from p's view
+  function situation(p) {
+    const since = [];
+    const noMove = e => e.from === undefined && !e.place && !e.yielded && !e.remark;
+    events.slice(p.seen).forEach((e, i, list) => {
+      const prev = list[i - 1];
+      // Merge failed tries in a row: "Heinz 2,5,1: no move"
+      if (prev && prev.p === e.p && noMove(prev) && noMove(e)) {
+        since[since.length - 1] = since[since.length - 1].replace(": no move", "," + e.roll + ": no move");
+      } else {
+        since.push(formatEvent(p, e));
+      }
+    });
+    const board = [p].concat(players.filter(q => q !== p)).map(q =>
+      (q === p ? "You" : nameFor(q)) + "(" + COLORS[q.color].name + ") " +
+      (q.yielded ? "gave up" : q.pieces.map(pos => fmtPos(p, q, pos)).join(",")));
+    const tally = {};
+    events.forEach(e => {
+      if (e.victim) {
+        const pair = who(p, e.p) + "→" + who(p, e.victim);
+        tally[pair] = (tally[pair] || 0) + 1;
+      }
+    });
+    const hits = Object.keys(tally).map(pair => pair + " " + tally[pair]);
+    const racing = [p].concat(players.filter(q => q !== p && !q.yielded));
+    const name = q => q === p ? "You" : nameFor(q);
+    const ranks = LLM.standing(racing, progress, name, false);
+    return "Since last: " + (since.filter(Boolean).join("; ") || "-") + "\n" + talk.privateTalks(p) +
+      "Board: " + board.join(" | ") + "\n" +
+      "Progress (more is better): " + racing.map(q => name(q) + " " + progress(q)).join(", ") + (ranks ? ". " + ranks : "") +
+      (hits.length ? "\nKnock-offs so far: " + hits.join(", ") : "");
+  }
+
+  function turnPrompt(p, options, canYield) {
+    return "Your turn\n" + situation(p) + "\n" +
+      "Roll: " + dice + "\n" +
+      "Options:" + (options.length ? "\n" + options.map((m, i) => (i + 1) + ") " + describeMove(p, m)).join("\n") : " none") +
+      (canYield ? "\nY) yield" : "");
+  }
+
+  function reactPrompt(p, cause) {
+    return "React: " + cause + "\n" + situation(p);
+  }
+
+  // Giving up is only offered once someone is clearly ahead.
+  function mayYield(p) {
+    const inGoal = q => q.pieces.filter(pos => pos >= TRACK_LEN).length;
+    return players.some(q => q !== p && !q.yielded && inGoal(q) - inGoal(p) >= 2);
+  }
+
+  async function chooseColor(color) {
+    const verified = await LLM.verify(CAST, setupEl);
+    if (verified !== undefined) startGame(color, verified);
+  }
+
+  async function askClaude(p, prompt) {
+    const text = await LLM.ask(llm, p, prompt, llmAbort.signal);
+    p.seen = events.length;
+    return text;
+  }
+
+  // Private remarks can go to anyone still at ze table.
+  function readReply(p, text) {
+    return LLM.readReply(p, text, players.filter(q => q !== p && !q.yielded));
+  }
+
+  function llmFailed(p, err, id) {
+    if (id === gameId && LLM.failed(CAST, err, p.name, llm, log)) {
+      llm = null;
+      talk.hide();
+    }
+    return "";
+  }
+
+  // A Claude player's own turn, also vhen it has only one move or none
+  function claudeTurn(p) {
+    // Pieces in ze same place (only in ze house) make ze same move.
+    const options = legal.filter((m, i) => legal.findIndex(o => o.from === m.from && o.to === m.to) === i);
+    const canYield = mayYield(p);
+    const id = gameId;
+    setStatus(p.name + " is thinking … 🤖");
+    askClaude(p, turnPrompt(p, options, canYield)).catch(err => llmFailed(p, err, id)).then(text => {
       if (id !== gameId) return;
-      setStatus(status);
-      reactors.forEach((q, i) => {
-        const {say, whisper} = readReply(q, texts[i]);
-        if (!say && !whisper) return;
-        talk.show(q, say, "", whisper);
-        events.push({p: q, remark: true, say: say, whisper: whisper});
-      });
-    }
-
-    function giveUp(p) {
-      p.pieces = [];
-      p.finished = true;
-      p.yielded = true;
-      log(p.name + " gives up and takes all pieces off ze board.");
-      events.push({p: p, yielded: true});
-      render();
-      if (players.filter(q => !q.finished).length <= 1) {
-        endGame();
+      const reply = readReply(p, text);
+      const choice = reply.move.toUpperCase();
+      const say = reply.say;
+      const whisper = reply.whisper;
+      talk.show(p, say, reply.thought, whisper);
+      if (choice === "Y" && canYield) {
+        if (say || whisper) events.push({p: p, remark: true, say: say, whisper: whisper});
+        giveUp(p);
         return;
       }
-      const id = gameId;
-      reactions(players.filter(q => q !== p), () => nameFor(p) + " gave up; their pieces left the board").then(() => {
-        if (id === gameId) later(nextTurn, 500);
+      if (!options.length) {
+        Object.assign(events[events.length - 1], {say: say, whisper: whisper});
+        later(nextTurn, 400);
+        return;
+      }
+      let m = options[parseInt(choice, 10) - 1];
+      if (m) {
+        Object.assign(m, {say: say, whisper: whisper});
+      } else {
+        if (text) log(p.name + " mumbles something confusing and plays by instinct.");
+        m = bestMove(p);
+      }
+      later(() => move(m), 300);
+    });
+  }
+
+  // Claude players react to vat just happened, all at once. cause(q) says vat, from q's view.
+  async function reactions(reactors, cause) {
+    reactors = reactors.filter(q => !q.human);
+    if (!llm || !reactors.length) return;
+    const id = gameId;
+    const status = statusEl.textContent;
+    setStatus(reactors.length > 1 ? "Ze others are talking …" : reactors[0].name + " has something to say …");
+    const texts = await Promise.all(reactors.map(q => askClaude(q, reactPrompt(q, cause(q))).catch(err => llmFailed(q, err, id))));
+    if (id !== gameId) return;
+    setStatus(status);
+    reactors.forEach((q, i) => {
+      const {say, whisper} = readReply(q, texts[i]);
+      if (!say && !whisper) return;
+      talk.show(q, say, "", whisper);
+      events.push({p: q, remark: true, say: say, whisper: whisper});
+    });
+  }
+
+  function giveUp(p) {
+    p.pieces = [];
+    p.finished = true;
+    p.yielded = true;
+    log(p.name + " gives up and takes all pieces off ze board.");
+    events.push({p: p, yielded: true});
+    render();
+    if (players.filter(q => !q.finished).length <= 1) {
+      endGame();
+      return;
+    }
+    const id = gameId;
+    reactions(players.filter(q => q !== p), () => nameFor(p) + " gave up; their pieces left the board").then(() => {
+      if (id === gameId) later(nextTurn, 500);
+    });
+  }
+
+  // ---------- Rendering ----------
+
+  function render() {
+    gridEl.querySelectorAll(".piece").forEach(el => el.remove());
+    gridEl.querySelectorAll(".cell.target").forEach(el => el.classList.remove("target"));
+    const humanMoves = phase === "move" && players[current].human ? legal : [];
+    for (const p of players) {
+      p.pieces.forEach((pos, i) => {
+        const [x, y] = cellOf(p.color, pos, i);
+        const el = document.createElement("div");
+        el.className = "piece";
+        el.innerHTML = pawnSvg(p.color);
+        if (p.human && humanMoves.some(m => m.piece === i)) {
+          el.classList.add("movable");
+          el.dataset.piece = i;
+          el.tabIndex = 0;
+          el.setAttribute("role", "button");
+          el.setAttribute("aria-label", "Move piece " + (i + 1));
+        }
+        if (p.moving === i) el.style.zIndex = 2;
+        cells[key(x, y)].appendChild(el);
       });
     }
+    renderPlayers();
+  }
 
-    // ---------- Rendering ----------
+  function renderDice(value) {
+    const on = PIPS[value];
+    diceEl.querySelectorAll(".pip").forEach((pip, i) => pip.classList.toggle("on", on.includes(i)));
+    diceEl.setAttribute("aria-label", "Dice: " + value);
+  }
 
-    function render() {
-      gridEl.querySelectorAll(".piece").forEach(el => el.remove());
-      gridEl.querySelectorAll(".cell.target").forEach(el => el.classList.remove("target"));
-      const humanMoves = phase === "move" && players[current].human ? legal : [];
-      for (const p of players) {
-        p.pieces.forEach((pos, i) => {
-          const [x, y] = cellOf(p.color, pos, i);
-          const el = document.createElement("div");
-          el.className = "piece";
-          el.innerHTML = pawnSvg(p.color);
-          if (p.human && humanMoves.some(m => m.piece === i)) {
-            el.classList.add("movable");
-            el.dataset.piece = i;
-            el.tabIndex = 0;
-            el.setAttribute("role", "button");
-            el.setAttribute("aria-label", "Move piece " + (i + 1));
-          }
-          if (p.moving === i) el.style.zIndex = 2;
-          cells[key(x, y)].appendChild(el);
-        });
-      }
-      renderPlayers();
-    }
-
-    function renderDice(value) {
-      const on = PIPS[value];
-      diceEl.querySelectorAll(".pip").forEach((pip, i) => pip.classList.toggle("on", on.includes(i)));
-      diceEl.setAttribute("aria-label", "Dice: " + value);
-    }
-
-    function renderPlayers() {
-      playersEl.innerHTML = "";
-      for (const p of players) {
-        const li = document.createElement("li");
-        li.style.setProperty("--col", COLORS[p.color].col);
-        if (p === players[current] && phase !== "over") li.classList.add("active");
-        const inGoal = p.pieces.filter(pos => pos >= TRACK_LEN).length;
-        const place = placements.indexOf(p);
-        li.innerHTML = "<span class=\"dot\"></span><span class=\"name\"></span>" +
-          "<span class=\"goal-count\">" + (place >= 0 ? "Platz " + (place + 1) : p.yielded ? "Gave up" : "Goal " + inGoal + "/4") + "</span>";
-        li.querySelector(".name").textContent = p.human ? p.nick + " (" + COLORS[p.color].name + ")" : p.name + (llm ? " 🤖" : "");
-        li.append(...LLM.speech(p, "span"));
-        playersEl.appendChild(li);
-      }
-    }
-
-    function setStatus(text) {
-      statusEl.textContent = text;
-    }
-
-    function log(text, cls) {
+  function renderPlayers() {
+    playersEl.innerHTML = "";
+    for (const p of players) {
       const li = document.createElement("li");
-      li.textContent = text;
-      if (cls) li.className = cls;
-      logEl.prepend(li);
+      li.style.setProperty("--col", COLORS[p.color].col);
+      if (p === players[current] && phase !== "over") li.classList.add("active");
+      const inGoal = p.pieces.filter(pos => pos >= TRACK_LEN).length;
+      const place = placements.indexOf(p);
+      li.innerHTML = "<span class=\"dot\"></span><span class=\"name\"></span>" +
+        "<span class=\"goal-count\">" + (place >= 0 ? "Platz " + (place + 1) : p.yielded ? "Gave up" : "Goal " + inGoal + "/4") + "</span>";
+      li.querySelector(".name").textContent = p.human ? p.nick + " (" + COLORS[p.color].name + ")" : p.name + (llm ? " 🤖" : "");
+      li.append(...LLM.speech(p, "span"));
+      playersEl.appendChild(li);
     }
+  }
 
-    function say(p, youText, otherText) {
-      return p.human ? youText : otherText.replace("{name}", p.name);
-    }
+  function setStatus(text) {
+    statusEl.textContent = text;
+  }
 
-    // ---------- Game flow ----------
+  function say(p, youText, otherText) {
+    return p.human ? youText : otherText.replace("{name}", p.name);
+  }
 
-    function later(fn, ms) {
-      const id = gameId;
-      timer = setTimeout(() => {
-        if (id === gameId) fn();
-      }, ms);
-    }
+  // ---------- Game flow ----------
 
-    function startGame(humanColor, verifiedLlm) {
-      clearTimeout(timer);
-      gameId++;
-      llmAbort.abort();
-      llmAbort = new AbortController();
-      llm = verifiedLlm;
-      events = [];
-      const guest = LLM.guest(CAST, playerNameEl, playerRoleEl);
-      players = COLORS.map((c, i) => ({
-        color: i,
-        human: i === humanColor,
-        name: i === humanColor ? "You" : OPPONENT_NAMES[i],
-        nick: guest.nick,
-        role: guest.role,
-        pieces: [HOME_POS, HOME_POS, HOME_POS, HOME_POS],
-        finished: false,
-        moving: null,
-        history: [], // ze last few prompts and answers of zis player's Claude conversation
-        seen: 0, // events already reported to zis player
-        say: "", // last remark to everyone
-        whisper: null // last private remark
-      }));
-      players.forEach(p => {
-        if (!p.human) p.system = systemPrompt(p);
-      });
-      placements = [];
-      logEl.innerHTML = "";
-      setupEl.hidden = true;
-      playersPanelEl.hidden = false;
-      newGameBtn.hidden = false;
-      log("Neues Spiel! You are playing " + COLORS[humanColor].name + ". You begin, natürlich!");
-      if (llm) log("✓ Key verified – " + llm.name + " plays " + players.filter(p => !p.human).map(p => p.name).join(", ") + ". Viel Glück!");
-      talk.seat(players.filter(p => !p.human), !!llm);
-      current = humanColor;
-      const id = gameId;
-      setStatus("Everybody sits down at ze table …");
-      reactions(players, () => "The game is about to start; " + nameFor(players[humanColor]) + " rolls first. Say something to the table before the first roll.").then(() => {
-        if (id === gameId) startTurn();
-      });
-    }
+  function later(fn, ms) {
+    const id = gameId;
+    timer = setTimeout(() => {
+      if (id === gameId) fn();
+    }, ms);
+  }
 
-    function startTurn() {
-      const p = players[current];
-      triesLeft = isStuck(p) ? 3 : 1;
-      phase = "roll";
-      legal = [];
-      render();
-      if (p.human) {
-        rollBtn.disabled = false;
-        rollBtn.focus();
-        setStatus(triesLeft === 3 ? "Your turn! You need a 6 to come out – you have three tries, ja?" : "Your turn – roll ze dice, schnell!");
-      } else {
-        rollBtn.disabled = true;
-        setStatus(p.name + " is thinking … Moment, bitte …");
-        later(roll, 600);
-      }
-    }
+  function startGame(humanColor, verifiedLlm) {
+    clearTimeout(timer);
+    gameId++;
+    llmAbort.abort();
+    llmAbort = new AbortController();
+    llm = verifiedLlm;
+    events = [];
+    const guest = LLM.guest(CAST, playerNameEl, playerRoleEl);
+    players = COLORS.map((c, i) => ({
+      color: i,
+      human: i === humanColor,
+      name: i === humanColor ? "You" : OPPONENT_NAMES[i],
+      nick: guest.nick,
+      role: guest.role,
+      pieces: [HOME_POS, HOME_POS, HOME_POS, HOME_POS],
+      finished: false,
+      moving: null,
+      history: [], // ze last few prompts and answers of zis player's Claude conversation
+      seen: 0, // events already reported to zis player
+      say: "", // last remark to everyone
+      whisper: null // last private remark
+    }));
+    players.forEach(p => {
+      if (!p.human) p.system = systemPrompt(p);
+    });
+    placements = [];
+    logEl.innerHTML = "";
+    setupEl.hidden = true;
+    playersPanelEl.hidden = false;
+    newGameBtn.hidden = false;
+    log("Neues Spiel! You are playing " + COLORS[humanColor].name + ". You begin, natürlich!");
+    if (llm) log("✓ Key verified – " + llm.name + " plays " + players.filter(p => !p.human).map(p => p.name).join(", ") + ". Viel Glück!");
+    talk.seat(players.filter(p => !p.human), !!llm);
+    current = humanColor;
+    const id = gameId;
+    setStatus("Everybody sits down at ze table …");
+    reactions(players, () => "The game is about to start; " + nameFor(players[humanColor]) + " rolls first. Say something to the table before the first roll.").then(() => {
+      if (id === gameId) startTurn();
+    });
+  }
 
-    function roll() {
-      if (phase !== "roll") return;
-      phase = "busy";
+  function startTurn() {
+    const p = players[current];
+    triesLeft = isStuck(p) ? 3 : 1;
+    phase = "roll";
+    legal = [];
+    render();
+    if (p.human) {
+      rollBtn.disabled = false;
+      rollBtn.focus();
+      setStatus(triesLeft === 3 ? "Your turn! You need a 6 to come out – you have three tries, ja?" : "Your turn – roll ze dice, schnell!");
+    } else {
       rollBtn.disabled = true;
-      let frames = 0;
-      const spin = () => {
-        renderDice(1 + Math.floor(Math.random() * 6));
-        if (++frames < 7) {
-          later(spin, 60);
-        } else {
-          dice = 1 + Math.floor(Math.random() * 6);
-          renderDice(dice);
-          afterRoll();
-        }
-      };
-      spin();
+      setStatus(p.name + " is thinking … Moment, bitte …");
+      later(roll, 600);
     }
+  }
 
-    function afterRoll() {
-      const p = players[current];
-      triesLeft--;
-      log(say(p, "You throw a " + dice + ".", "{name} throws a " + dice + "."));
-      legal = legalMoves(p, dice);
+  function roll() {
+    if (phase !== "roll") return;
+    phase = "busy";
+    rollBtn.disabled = true;
+    let frames = 0;
+    const spin = () => {
+      renderDice(1 + Math.floor(Math.random() * 6));
+      if (++frames < 7) {
+        later(spin, 60);
+      } else {
+        dice = 1 + Math.floor(Math.random() * 6);
+        renderDice(dice);
+        afterRoll();
+      }
+    };
+    spin();
+  }
 
-      if (!legal.length) {
-        events.push(Object.assign({p: p, roll: dice}, p.human ? talk.take(p) : {}));
-        if (dice === 6 || triesLeft > 0) {
-          if (dice !== 6) {
-            setStatus(say(p, "Ach, nothing! Still " + triesLeft + (triesLeft === 1 ? " try left!" : " tries left!"),
-              "{name} tries again …"));
-          }
-          phase = "roll";
-          if (dice === 6) triesLeft = isStuck(p) ? 3 : 1;
-          if (p.human) {
-            rollBtn.disabled = false;
-            rollBtn.focus();
-            if (dice === 6) setStatus("No move possible, but you may roll again. Gut!");
-          } else {
-            later(roll, 600);
-          }
-          return;
+  function afterRoll() {
+    const p = players[current];
+    triesLeft--;
+    log(say(p, "You throw a " + dice + ".", "{name} throws a " + dice + "."));
+    legal = legalMoves(p, dice);
+
+    if (!legal.length) {
+      events.push(Object.assign({p: p, roll: dice}, p.human ? talk.take(p) : {}));
+      if (dice === 6 || triesLeft > 0) {
+        if (dice !== 6) {
+          setStatus(say(p, "Ach, nothing! Still " + triesLeft + (triesLeft === 1 ? " try left!" : " tries left!"),
+            "{name} tries again …"));
         }
-        log(say(p, "You cannot move. Schade!", "{name} cannot move. Schade!"));
-        if (p.human) setStatus("You cannot move. Schade!");
-        phase = "busy";
-        if (!p.human && llm) claudeTurn(p);
-        else later(nextTurn, p.human ? 900 : 500);
+        phase = "roll";
+        if (dice === 6) triesLeft = isStuck(p) ? 3 : 1;
+        if (p.human) {
+          rollBtn.disabled = false;
+          rollBtn.focus();
+          if (dice === 6) setStatus("No move possible, but you may roll again. Gut!");
+        } else {
+          later(roll, 600);
+        }
         return;
       }
-
-      phase = "move";
-      render();
-      if (p.human) {
-        const mustClear = legal.length === 1 && legal[0].from === 0 && p.pieces.includes(HOME_POS);
-        setStatus(legal.every(m => m.from === HOME_POS)
-          ? "A 6! Wunderbar! Click a piece in ze house to bring it out."
-          : mustClear
-            ? "You must clear your start field first, vhile pieces vait in ze house. Click ze hopping piece!"
-            : "Click a hopping piece to move it " + dice + (dice === 1 ? " field." : " fields."));
-        gridEl.querySelector(".piece.movable").focus();
-      } else if (llm) {
-        claudeTurn(p);
-      } else {
-        const best = bestMove(p);
-        later(() => move(best), 500);
-      }
-    }
-
-    function move(m) {
-      const p = players[current];
+      log(say(p, "You cannot move. Schade!", "{name} cannot move. Schade!"));
+      if (p.human) setStatus("You cannot move. Schade!");
       phase = "busy";
-      legal = [];
-      p.moving = m.piece;
-      const path = [];
-      if (m.from === HOME_POS) {
-        path.push(0);
-      } else {
-        for (let pos = m.from + 1; pos <= m.to; pos++) path.push(pos);
-      }
-      const step = () => {
-        p.pieces[m.piece] = path.shift();
-        render();
-        if (path.length) later(step, 160);
-        else finishMove(p, m);
-      };
-      step();
+      if (!p.human && llm) claudeTurn(p);
+      else later(nextTurn, p.human ? 900 : 500);
+      return;
     }
 
-    function finishMove(p, m) {
-      p.moving = null;
-      if (m.from === HOME_POS) log(say(p, "You come out of ze house!", "{name} comes out of ze house!"));
-      const victim = victimAt(p, m.to);
-      events.push({p: p, roll: dice, from: m.from, to: m.to, victim: victim && victim.player, say: m.say, whisper: m.whisper});
-      const lost = victim ? victim.player.pieces[victim.piece] + 1 : 0;
-      if (victim) {
-        victim.player.pieces[victim.piece] = HOME_POS;
-        log(victim.player.human
-          ? p.name + " knocks you off ze board! Ärgere dich nicht – don't get angry!"
-          : say(p, "Zack! You knock off " + victim.player.name + "! Don't get angry, " + victim.player.name + "!",
-            "{name} knocks off " + victim.player.name + "!"));
-      }
-      if (m.to >= TRACK_LEN && m.from < TRACK_LEN) {
-        log(say(p, "One piece is in ze goal! Sehr gut!", "{name} brings a piece into ze goal."));
-      }
+    phase = "move";
+    render();
+    if (p.human) {
+      const mustClear = legal.length === 1 && legal[0].from === 0 && p.pieces.includes(HOME_POS);
+      setStatus(legal.every(m => m.from === HOME_POS)
+        ? "A 6! Wunderbar! Click a piece in ze house to bring it out."
+        : mustClear
+          ? "You must clear your start field first, vhile pieces vait in ze house. Click ze hopping piece!"
+          : "Click a hopping piece to move it " + dice + (dice === 1 ? " field." : " fields."));
+      gridEl.querySelector(".piece.movable").focus();
+    } else if (llm) {
+      claudeTurn(p);
+    } else {
+      const best = bestMove(p);
+      later(() => move(best), 500);
+    }
+  }
+
+  function move(m) {
+    const p = players[current];
+    phase = "busy";
+    legal = [];
+    p.moving = m.piece;
+    const path = [];
+    if (m.from === HOME_POS) {
+      path.push(0);
+    } else {
+      for (let pos = m.from + 1; pos <= m.to; pos++) path.push(pos);
+    }
+    const step = () => {
+      p.pieces[m.piece] = path.shift();
       render();
+      if (path.length) later(step, 160);
+      else finishMove(p, m);
+    };
+    step();
+  }
 
-      let next;
-      if (p.pieces.every(pos => pos >= TRACK_LEN)) {
-        p.finished = true;
-        placements.push(p);
-        events.push({p: p, place: placements.length});
-        log(say(p, "All your pieces are in ze goal – Platz " + placements.length + "!",
-          "{name} has all pieces in ze goal – Platz " + placements.length + "!"));
-        const remaining = players.filter(q => !q.finished);
-        next = p.human || remaining.length === 1 ? endGame : () => later(nextTurn, 700);
-      } else if (dice === 6) {
-        log(say(p, "A 6 – you may roll again! Jawohl!", "{name} may roll again."));
-        next = () => later(startTurn, p.human ? 300 : 500);
-      } else {
-        next = () => later(nextTurn, p.human ? 300 : 500);
-      }
+  function finishMove(p, m) {
+    p.moving = null;
+    if (m.from === HOME_POS) log(say(p, "You come out of ze house!", "{name} comes out of ze house!"));
+    const victim = victimAt(p, m.to);
+    events.push({p: p, roll: dice, from: m.from, to: m.to, victim: victim && victim.player, say: m.say, whisper: m.whisper});
+    const lost = victim ? victim.player.pieces[victim.piece] + 1 : 0;
+    if (victim) {
+      victim.player.pieces[victim.piece] = HOME_POS;
+      log(victim.player.human
+        ? p.name + " knocks you off ze board! Ärgere dich nicht – don't get angry!"
+        : say(p, "Zack! You knock off " + victim.player.name + "! Don't get angry, " + victim.player.name + "!",
+          "{name} knocks off " + victim.player.name + "!"));
+    }
+    if (m.to >= TRACK_LEN && m.from < TRACK_LEN) {
+      log(say(p, "One piece is in ze goal! Sehr gut!", "{name} brings a piece into ze goal."));
+    }
+    render();
 
-      // A knocked-off piece's owner reacts; a finished player gets a word from everybody else.
-      // Ze end of ze game has its own round in endGame.
-      let reacting = null;
-      if (victim) {
-        reacting = reactions([victim.player], () => nameFor(p) + " just knocked off your piece on field " + lost +
-          ": it is back in your house, and you lost " + lost + " fields of progress");
-      } else if (p.finished && next !== endGame) {
-        reacting = reactions(players.filter(q => q !== p),
-          () => nameFor(p) + " has all four pieces in the goal, Platz " + placements.length);
-      }
-      if (reacting) {
-        const id = gameId;
-        reacting.then(() => {
-          if (id === gameId) next();
-        });
-      } else {
-        next();
-      }
+    let next;
+    if (p.pieces.every(pos => pos >= TRACK_LEN)) {
+      p.finished = true;
+      placements.push(p);
+      events.push({p: p, place: placements.length});
+      log(say(p, "All your pieces are in ze goal – Platz " + placements.length + "!",
+        "{name} has all pieces in ze goal – Platz " + placements.length + "!"));
+      const remaining = players.filter(q => !q.finished);
+      next = p.human || remaining.length === 1 ? endGame : () => later(nextTurn, 700);
+    } else if (dice === 6) {
+      log(say(p, "A 6 – you may roll again! Jawohl!", "{name} may roll again."));
+      next = () => later(startTurn, p.human ? 300 : 500);
+    } else {
+      next = () => later(nextTurn, p.human ? 300 : 500);
     }
 
-    function nextTurn() {
-      do {
-        current = (current + 1) % players.length;
-      } while (players[current].finished);
-      startTurn();
+    // A knocked-off piece's owner reacts; a finished player gets a word from everybody else.
+    // Ze end of ze game has its own round in endGame.
+    let reacting = null;
+    if (victim) {
+      reacting = reactions([victim.player], () => nameFor(p) + " just knocked off your piece on field " + lost +
+        ": it is back in your house, and you lost " + lost + " fields of progress");
+    } else if (p.finished && next !== endGame) {
+      reacting = reactions(players.filter(q => q !== p),
+        () => nameFor(p) + " has all four pieces in the goal, Platz " + placements.length);
     }
-
-    function endGame() {
-      phase = "over";
-      rollBtn.disabled = true;
-      talk.hide();
-      const human = players.find(p => p.human);
-      if (!human.finished) {
-        human.finished = true;
-        placements.push(human);
-      }
-      const place = placements.indexOf(human) + 1;
-      const text = place === 1
-        ? "🏆 You have von! Herzlichen Glückwunsch!"
-        : "Ze game is over – you are on Platz " + place + ". Don't get angry, ja?";
-      setStatus(text);
-      log(text);
-      render();
-      reactions(players, q => "The game is over. " + finalPlaces(q));
+    if (reacting) {
+      const id = gameId;
+      reacting.then(() => {
+        if (id === gameId) next();
+      });
+    } else {
+      next();
     }
+  }
 
-    function finalPlaces(viewer) {
-      return "Places: " + placements.map((q, i) => (i + 1) + ". " + who(viewer, q)).join(", ") +
-        players.filter(q => !placements.includes(q)).map(q => "; " + who(viewer, q) + (q.yielded ? " gave up" : " did not finish")).join("");
+  function nextTurn() {
+    do {
+      current = (current + 1) % players.length;
+    } while (players[current].finished);
+    startTurn();
+  }
+
+  function endGame() {
+    phase = "over";
+    rollBtn.disabled = true;
+    talk.hide();
+    const human = players.find(p => p.human);
+    if (!human.finished) {
+      human.finished = true;
+      placements.push(human);
     }
+    const place = placements.indexOf(human) + 1;
+    const text = place === 1
+      ? "🏆 You have von! Herzlichen Glückwunsch!"
+      : "Ze game is over – you are on Platz " + place + ". Don't get angry, ja?";
+    setStatus(text);
+    log(text);
+    render();
+    reactions(players, q => "The game is over. " + finalPlaces(q));
+  }
 
-    // ---------- Events ----------
+  function finalPlaces(viewer) {
+    return "Places: " + placements.map((q, i) => (i + 1) + ". " + who(viewer, q)).join(", ") +
+      players.filter(q => !placements.includes(q)).map(q => "; " + who(viewer, q) + (q.yielded ? " gave up" : " did not finish")).join("");
+  }
 
-    COLORS.forEach((c, i) => {
-      const btn = document.createElement("button");
-      btn.textContent = c.name;
-      btn.style.setProperty("--col", c.col);
-      btn.addEventListener("click", () => chooseColor(i));
-      document.getElementById("color-choice").appendChild(btn);
-    });
+  // ---------- Events ----------
 
-    rollBtn.addEventListener("click", () => {
-      if (players[current] && players[current].human) roll();
-    });
+  COLORS.forEach((c, i) => {
+    const btn = document.createElement("button");
+    btn.textContent = c.name;
+    btn.style.setProperty("--col", c.col);
+    btn.addEventListener("click", () => chooseColor(i));
+    document.getElementById("color-choice").appendChild(btn);
+  });
 
-    function pickPiece(el) {
-      if (phase !== "move" || !players[current].human) return;
-      const m = legal.find(mv => mv.piece === Number(el.dataset.piece));
-      if (!m) return;
-      Object.assign(m, talk.take(players[current]));
-      move(m);
+  rollBtn.addEventListener("click", () => {
+    if (players[current] && players[current].human) roll();
+  });
+
+  function pickPiece(el) {
+    if (phase !== "move" || !players[current].human) return;
+    const m = legal.find(mv => mv.piece === Number(el.dataset.piece));
+    if (!m) return;
+    Object.assign(m, talk.take(players[current]));
+    move(m);
+  }
+
+  function showTarget(el) {
+    gridEl.querySelectorAll(".cell.target").forEach(c => c.classList.remove("target"));
+    if (!el || phase !== "move") return;
+    const m = legal.find(mv => mv.piece === Number(el.dataset.piece));
+    if (!m) return;
+    const [x, y] = cellOf(players[current].color, m.to, m.piece);
+    cells[key(x, y)].classList.add("target");
+  }
+
+  gridEl.addEventListener("click", e => {
+    const el = e.target.closest(".piece.movable");
+    if (el) pickPiece(el);
+  });
+  gridEl.addEventListener("keydown", e => {
+    const el = e.target.closest(".piece.movable");
+    if (el && (e.key === "Enter" || e.key === " ")) {
+      e.preventDefault();
+      pickPiece(el);
     }
+  });
+  gridEl.addEventListener("mouseover", e => showTarget(e.target.closest(".piece.movable")));
+  gridEl.addEventListener("focusin", e => showTarget(e.target.closest(".piece.movable")));
 
-    function showTarget(el) {
-      gridEl.querySelectorAll(".cell.target").forEach(c => c.classList.remove("target"));
-      if (!el || phase !== "move") return;
-      const m = legal.find(mv => mv.piece === Number(el.dataset.piece));
-      if (!m) return;
-      const [x, y] = cellOf(players[current].color, m.to, m.piece);
-      cells[key(x, y)].classList.add("target");
-    }
-
-    gridEl.addEventListener("click", e => {
-      const el = e.target.closest(".piece.movable");
-      if (el) pickPiece(el);
-    });
-    gridEl.addEventListener("keydown", e => {
-      const el = e.target.closest(".piece.movable");
-      if (el && (e.key === "Enter" || e.key === " ")) {
-        e.preventDefault();
-        pickPiece(el);
-      }
-    });
-    gridEl.addEventListener("mouseover", e => showTarget(e.target.closest(".piece.movable")));
-    gridEl.addEventListener("focusin", e => showTarget(e.target.closest(".piece.movable")));
-
-    newGameBtn.addEventListener("click", () => {
-      clearTimeout(timer);
-      gameId++;
-      llmAbort.abort();
-      talk.hide();
-      phase = "setup";
-      players = [];
-      rollBtn.disabled = true;
-      setupEl.hidden = false;
-      playersPanelEl.hidden = true;
-      newGameBtn.hidden = true;
-      logEl.innerHTML = "";
-      setStatus("Choose a color to start ze game, ja?");
-      showPreview();
-    });
-
-    // Before a color is chosen, all pieces wait in their houses.
-    function showPreview() {
-      players = COLORS.map((c, i) => ({color: i, human: false, name: "", pieces: [HOME_POS, HOME_POS, HOME_POS, HOME_POS], finished: false, moving: null}));
-      render();
-      players = [];
-    }
-
-    playerNameEl.placeholder = CAST.guest.nick;
-    playerRoleEl.placeholder = CAST.guest.role;
-    buildBoard();
-    renderDice(6);
+  newGameBtn.addEventListener("click", () => {
+    clearTimeout(timer);
+    gameId++;
+    llmAbort.abort();
+    talk.hide();
+    phase = "setup";
+    players = [];
+    rollBtn.disabled = true;
+    setupEl.hidden = false;
+    playersPanelEl.hidden = true;
+    newGameBtn.hidden = true;
+    logEl.innerHTML = "";
+    setStatus("Choose a color to start ze game, ja?");
     showPreview();
-  </script>
-</body>
+  });
 
-</html>
+  // Before a color is chosen, all pieces wait in their houses.
+  function showPreview() {
+    players = COLORS.map((c, i) => ({color: i, human: false, name: "", pieces: [HOME_POS, HOME_POS, HOME_POS, HOME_POS], finished: false, moving: null}));
+    render();
+    players = [];
+  }
+
+  playerNameEl.placeholder = CAST.guest.nick;
+  playerRoleEl.placeholder = CAST.guest.role;
+  buildBoard();
+  renderDice(6);
+  showPreview();
+</script>

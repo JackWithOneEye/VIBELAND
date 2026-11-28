@@ -7,16 +7,26 @@
 // with to a list of players); tableTalk() shows and records their remarks.
 //
 // Each game brings its own cast: the people Claude plays and how they talk, as
-// {people: {name: persona}, ties, guest: {nick, role}, occasion, whispers, example(a, b): {to, about}, language}.
+// {people: {name: persona}, ties, guest: {nick, role}, occasion, whispers, example(a, b): {to, about}, language, text}.
 // guest holds the defaults for the human's name and role; whispers lists ideas for private remarks;
 // example gives a remark that talks to someone and one that only talks about them, using the names a and b of two
 // other Claude players at the table, so a player's own prompt never uses their own name as an example.
+// text optionally replaces any of the TEXT messages below, in the voice of the game.
 const LLM = (() => {
   const HISTORY_MIN = 8; // exchanges kept after trimming
   const HISTORY_MAX = 16; // exchanges before trimming
   const TALKS_KEPT = 10; // private remarks each player is reminded of
   const TIMEOUT_MS = 30000;
   const THINKING_TIMEOUT_MS = 90000;
+
+  // What the setup and the log say about the key and failed requests.
+  const TEXT = {
+    checking: "Checking the key … one moment!",
+    token: "✗ This is a Claude Code subscription token, not an API key. Create an API key (sk-ant-api…) at platform.claude.com/settings/keys.",
+    keyFails: reason => "✗ The key does not work: " + reason + ". Fix it, or empty the field for the classic opponents.",
+    keyLost: reason => "The API key does not work (" + reason + ") – the others play without Claude now.",
+    lost: (name, reason) => name + " lost the connection to Claude (" + reason + ")."
+  };
 
   function headers(key) {
     return {
@@ -92,6 +102,59 @@ const LLM = (() => {
 
   function isKeyError(err) {
     return err.status === 401 || err.status === 403;
+  }
+
+  // Checks the key in the setup fields #api-key, #llm-model and #llm-thinking, showing progress and errors in
+  // #key-status while setup's controls are disabled. Resolves to llm for ask() ({key, model, name, thinking}),
+  // null without a key, or undefined when the key does not work.
+  async function verify(cast, setup) {
+    const text = Object.assign({}, TEXT, cast.text);
+    const key = document.getElementById("api-key").value.trim();
+    const status = document.getElementById("key-status");
+    status.className = "";
+    status.textContent = "";
+    if (!key) return null;
+    const controls = setup.querySelectorAll("button, input, select, textarea");
+    controls.forEach(el => el.disabled = true);
+    status.textContent = text.checking;
+    try {
+      const model = document.getElementById("llm-model").value;
+      const name = await checkKey(key, model);
+      status.textContent = "";
+      return {key: key, model: model, name: name, thinking: document.getElementById("llm-thinking").checked};
+    } catch (err) {
+      status.className = "failed";
+      status.textContent = err.name === "SubscriptionTokenError" ? text.token
+        : text.keyFails(err.name === "TimeoutError" ? "no answer from Anthropic" : err.message);
+    } finally {
+      controls.forEach(el => el.disabled = false);
+    }
+  }
+
+  // Logs why a request for the player called name failed: the key says so only while llm is still set.
+  // Returns true when the key itself stopped working, so the game goes on without Claude.
+  function failed(cast, err, name, llm, log) {
+    const text = Object.assign({}, TEXT, cast.text);
+    if (isKeyError(err)) {
+      if (llm) log(text.keyLost(err.message));
+      return true;
+    }
+    log(text.lost(name, err.name === "TimeoutError" ? "timeout" : err.message));
+    return false;
+  }
+
+  // log(text, cls) for the game log list: adds a line with class cls at the end and follows it when the list
+  // was scrolled to the end, or adds it at the top when newestFirst.
+  function logger(list, newestFirst) {
+    return (text, cls) => {
+      const li = document.createElement("li");
+      li.textContent = text;
+      if (cls) li.className = cls;
+      if (newestFirst) return list.prepend(li);
+      const atEnd = list.scrollHeight - list.scrollTop - list.clientHeight < 8;
+      list.append(li);
+      if (atEnd) list.scrollTop = list.scrollHeight;
+    };
   }
 
   // Splits a reply into its T/M/C/P lines. A line that wraps onto the next one stays whole.
@@ -348,5 +411,5 @@ const LLM = (() => {
     return {show, seat, hide, enable, take, privateTalks};
   }
 
-  return {checkKey, ask, isKeyError, readReply, nameFor, heard, speech, standing, guest, introPrompt, talkPrompt, tableTalk};
+  return {ask, verify, failed, logger, readReply, nameFor, heard, speech, standing, guest, introPrompt, talkPrompt, tableTalk};
 })();

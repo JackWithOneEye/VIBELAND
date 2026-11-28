@@ -1,9 +1,11 @@
-<!DOCTYPE html>
-<html lang="en">
 <head>
-  <meta charset="UTF-8">
   <title>String Vibration - VIBELAND</title>
-  <link rel="stylesheet" type="text/css" href="../assets/styles.css">
+  <meta name="heading" content="🎸 STRING VIBRATION 🎸">
+  <meta name="tagline" content="~*~ Feel the Waves ~*~">
+  <meta name="ticker" content="★ WELCOME TO VIBELAND ★ PLUCK THE STRING ★ ADJUST TENSION & DAMPING ★">
+  <meta name="width" content="wide">
+  <meta name="category" content="science">
+  <meta name="label" content="Vibration">
   <style>
     .controls {
       gap: 20px;
@@ -30,173 +32,139 @@
     }
   </style>
 </head>
-<body>
-  <div class="container wide">
-    <div class="outer-border">
-      <div class="header">
-        <h1>🎸 STRING VIBRATION 🎸</h1>
-        <p>~*~ Feel the Waves ~*~</p>
-      </div>
 
-      <div class="ticker" aria-label="site news">
-        <div class="marquee">★ WELCOME TO VIBELAND ★ PLUCK THE STRING ★ ADJUST TENSION & DAMPING ★</div>
-      </div>
+<div class="simulator">
+  <canvas id="stringCanvas" width="800" height="400"></canvas>
+</div>
 
-      <div class="content">
-        <div class="simulator">
-          <canvas id="stringCanvas" width="800" height="400"></canvas>
-        </div>
-
-        <div class="controls">
-          <div class="control-group">
-            <label for="tension">TENSION <span id="tensionVal" class="slider-value" style="min-width: 4ch">900</span> px/s</label>
-            <input type="range" id="tension" min="300" max="5500" value="900" step="50">
-          </div>
-          <div class="control-group">
-            <label for="damping">DAMPING <span id="dampingVal" class="slider-value" style="min-width: 3ch">1.5</span> 1/s</label>
-            <input type="range" id="damping" min="0.5" max="10" value="1.5" step="0.1">
-          </div>
-          <div class="control-group">
-            <label for="pluckRadius">PLUCK SIZE <span id="pluckRadiusVal" class="slider-value" style="min-width: 2ch">12</span> nodes</label>
-            <input type="range" id="pluckRadius" min="6" max="20" value="12" step="1">
-          </div>
-          <div class="control-group">
-            <button id="resetBtn" class="neon-btn">RESET</button>
-            <button id="pauseBtn" class="neon-btn">PAUSE</button>
-          </div>
-        </div>
-        <div id="stabilityWarning" class="stability-warning" role="status"></div>
-
-        <div class="instructions">
-          <h3>HOW TO USE</h3>
-          <p>Click and drag anywhere on the string to pull it up or down, and move sideways to slide the pluck point.
-            Release to watch the vibrations propagate along the string. Adjust the controls to change the string's physical
-            properties:</p>
-          <p><strong>TENSION:</strong> Higher values create faster wave propagation<br>
-            <strong>DAMPING:</strong> Controls how quickly vibrations fade out<br>
-            <strong>PLUCK SIZE:</strong> Controls the width of your finger contact area
-          </p>
-        </div>
-        
-        <hr class="thick">
-        
-        <div class="footer">
-          <div><a href="../home">← Back to VIBELAND</a></div>
-          <div>© 1999 VIBELAND - All Rights Reserved</div>
-        </div>
-      </div>
-    </div>
+<div class="controls">
+  <div class="control-group">
+    <label for="tension">TENSION <span id="tensionVal" class="slider-value" style="min-width: 4ch">900</span> px/s</label>
+    <input type="range" id="tension" min="300" max="5500" value="900" step="50">
   </div>
+  <div class="control-group">
+    <label for="damping">DAMPING <span id="dampingVal" class="slider-value" style="min-width: 3ch">1.5</span> 1/s</label>
+    <input type="range" id="damping" min="0.5" max="10" value="1.5" step="0.1">
+  </div>
+  <div class="control-group">
+    <label for="pluckRadius">PLUCK SIZE <span id="pluckRadiusVal" class="slider-value" style="min-width: 2ch">12</span> nodes</label>
+    <input type="range" id="pluckRadius" min="6" max="20" value="12" step="1">
+  </div>
+  <div class="control-group">
+    <button id="resetBtn" class="neon-btn">RESET</button>
+    <button id="pauseBtn" class="neon-btn">PAUSE</button>
+  </div>
+</div>
+<div id="stabilityWarning" class="stability-warning" role="status"></div>
 
-  <script>
-    class StringSimulation {
-      constructor(canvasId) {
-        this.canvas = document.getElementById(canvasId);
-        this.ctx = this.canvas.getContext('2d');
+<div class="instructions">
+  <h3>HOW TO USE</h3>
+  <p>Click and drag anywhere on the string to pull it up or down, and move sideways to slide the pluck point.
+    Release to watch the vibrations propagate along the string. Adjust the controls to change the string's physical
+    properties:</p>
+  <p><strong>TENSION:</strong> Higher values create faster wave propagation<br>
+    <strong>DAMPING:</strong> Controls how quickly vibrations fade out<br>
+    <strong>PLUCK SIZE:</strong> Controls the width of your finger contact area
+  </p>
+</div>
 
-        this.N = 256;
-        this.margin = 40;
-        this.midlineY = this.canvas.height / 2;
-        this.L = this.canvas.width - 2 * this.margin;
-        this.dx = this.L / (this.N - 1);
+<hr class="thick">
 
-        this.dt = 1 / 360;
-        this.c = 900;
-        this.zeta = 1.5;
-        this.R = 12;
-        this.cflSafety = 0.98;
-        this.viscosity = 0.03;
+<script>
+  class StringSimulation {
+    constructor(canvasId) {
+      this.canvas = document.getElementById(canvasId);
+      this.ctx = this.canvas.getContext('2d');
 
-        this.updatePhysicsParameters();
+      this.N = 256;
+      this.margin = 40;
+      this.midlineY = this.canvas.height / 2;
+      this.L = this.canvas.width - 2 * this.margin;
+      this.dx = this.L / (this.N - 1);
 
-        this.y = new Float32Array(this.N);
-        this.yPrev = new Float32Array(this.N);
-        this.yNext = new Float32Array(this.N);
+      this.dt = 1 / 360;
+      this.c = 900;
+      this.zeta = 1.5;
+      this.R = 12;
+      this.cflSafety = 0.98;
+      this.viscosity = 0.03;
 
-        this.xPos = new Float32Array(this.N);
+      this.updatePhysicsParameters();
+
+      this.y = new Float32Array(this.N);
+      this.yPrev = new Float32Array(this.N);
+      this.yNext = new Float32Array(this.N);
+
+      this.xPos = new Float32Array(this.N);
+      for (let i = 0; i < this.N; i++) {
+        this.xPos[i] = this.margin + i * this.dx;
+      }
+
+      this.isDragging = false;
+      this.sGrab = -1;
+      this.dragTarget = 0;
+
+      this.accumulator = 0;
+      this.lastTime = performance.now();
+      this.isPaused = false;
+
+      this.setupEventListeners();
+      this.setupControls();
+      this.start();
+    }
+
+    updatePhysicsParameters() {
+      const newDt = this.cflSafety * (this.dx / this.c);
+
+      if (this.dt && this.y && this.yPrev) {
+        const scale = newDt / this.dt;
         for (let i = 0; i < this.N; i++) {
-          this.xPos[i] = this.margin + i * this.dx;
+          this.yPrev[i] = this.y[i] - scale * (this.y[i] - this.yPrev[i]);
         }
-
-        this.isDragging = false;
-        this.sGrab = -1;
-        this.dragTarget = 0;
-
-        this.accumulator = 0;
-        this.lastTime = performance.now();
-        this.isPaused = false;
-
-        this.setupEventListeners();
-        this.setupControls();
-        this.start();
       }
+      this.dt = newDt;
 
-      updatePhysicsParameters() {
-        const newDt = this.cflSafety * (this.dx / this.c);
+      this.r2 = (this.c * this.dt / this.dx) ** 2;
 
-        if (this.dt && this.y && this.yPrev) {
-          const scale = newDt / this.dt;
-          for (let i = 0; i < this.N; i++) {
-            this.yPrev[i] = this.y[i] - scale * (this.y[i] - this.yPrev[i]);
-          }
-        }
-        this.dt = newDt;
+      this.g0 = 2 * this.zeta * this.dt;
 
-        this.r2 = (this.c * this.dt / this.dx) ** 2;
+      this.g1 = 2 * this.viscosity * this.zeta * this.dt / (this.dx * this.dx);
+    }
 
-        this.g0 = 2 * this.zeta * this.dt;
+    maxStableDamping(c) {
+      // The highest grid mode blows up first: its damping per step must stay below (4 - r2 * lambda) / 2.
+      const dt = this.cflSafety * this.dx / c;
+      const r2 = (c * dt / this.dx) ** 2;
+      const lambda = 4 * Math.sin(Math.PI * (this.N - 2) / (2 * (this.N - 1))) ** 2;
+      return (4 - r2 * lambda) / (4 * dt * (1 - this.viscosity * lambda / (this.dx * this.dx)));
+    }
 
-        this.g1 = 2 * this.viscosity * this.zeta * this.dt / (this.dx * this.dx);
-      }
+    updateStabilityWarning() {
+      const c = parseFloat(document.getElementById("tension").value);
+      const zeta = parseFloat(document.getElementById("damping").value);
+      const limit = Math.floor(this.maxStableDamping(c) * 10) / 10;
+      const warning = document.getElementById("stabilityWarning");
+      warning.textContent = `⚠ UNSTABLE! At tension ${c} px/s, damping above ${limit} 1/s makes the string blow up. ⚠`;
+      warning.style.visibility = zeta > limit ? "visible" : "hidden";
+    }
 
-      maxStableDamping(c) {
-        // The highest grid mode blows up first: its damping per step must stay below (4 - r2 * lambda) / 2.
-        const dt = this.cflSafety * this.dx / c;
-        const r2 = (c * dt / this.dx) ** 2;
-        const lambda = 4 * Math.sin(Math.PI * (this.N - 2) / (2 * (this.N - 1))) ** 2;
-        return (4 - r2 * lambda) / (4 * dt * (1 - this.viscosity * lambda / (this.dx * this.dx)));
-      }
+    toLocal(event) {
+      const rect = this.canvas.getBoundingClientRect();
+      return {
+        x: (event.clientX - rect.left) * (this.canvas.width / rect.width),
+        y: (event.clientY - rect.top) * (this.canvas.height / rect.height)
+      };
+    }
 
-      updateStabilityWarning() {
-        const c = parseFloat(document.getElementById("tension").value);
-        const zeta = parseFloat(document.getElementById("damping").value);
-        const limit = Math.floor(this.maxStableDamping(c) * 10) / 10;
-        const warning = document.getElementById("stabilityWarning");
-        warning.textContent = `⚠ UNSTABLE! At tension ${c} px/s, damping above ${limit} 1/s makes the string blow up. ⚠`;
-        warning.style.visibility = zeta > limit ? "visible" : "hidden";
-      }
+    setupEventListeners() {
+      this.canvas.style.touchAction = 'none';
 
-      toLocal(event) {
-        const rect = this.canvas.getBoundingClientRect();
-        return {
-          x: (event.clientX - rect.left) * (this.canvas.width / rect.width),
-          y: (event.clientY - rect.top) * (this.canvas.height / rect.height)
-        };
-      }
-
-      setupEventListeners() {
-        this.canvas.style.touchAction = 'none';
-
-        this.canvas.addEventListener('pointerdown', (ev) => {
-          this.canvas.setPointerCapture(ev.pointerId);
-          const p = this.toLocal(ev);
-          const s = (p.x - this.margin) / this.dx;
-          if (s > 0 && s < this.N - 1) {
-            this.isDragging = true;
-            this.sGrab = Math.max(1.000001, Math.min(this.N - 2.000001, s));
-
-            const maxDisp = 0.45 * this.canvas.height;
-            this.dragTarget = Math.max(-maxDisp, Math.min(maxDisp, this.midlineY - p.y));
-
-            this.fillTrapezoidProfile(this.sGrab, this.dragTarget, this.R, this.y);
-            this.yPrev.set(this.y);
-          }
-        });
-
-        this.canvas.addEventListener('pointermove', (ev) => {
-          if (!this.isDragging) return;
-          const p = this.toLocal(ev);
-          const s = (p.x - this.margin) / this.dx;
+      this.canvas.addEventListener('pointerdown', (ev) => {
+        this.canvas.setPointerCapture(ev.pointerId);
+        const p = this.toLocal(ev);
+        const s = (p.x - this.margin) / this.dx;
+        if (s > 0 && s < this.N - 1) {
+          this.isDragging = true;
           this.sGrab = Math.max(1.000001, Math.min(this.N - 2.000001, s));
 
           const maxDisp = 0.45 * this.canvas.height;
@@ -204,205 +172,217 @@
 
           this.fillTrapezoidProfile(this.sGrab, this.dragTarget, this.R, this.y);
           this.yPrev.set(this.y);
-        });
-
-        const endDrag = () => {
-          if (this.isDragging && this.sGrab >= 0) {
-            this.fillTrapezoidProfile(this.sGrab, this.dragTarget, this.R, this.y);
-            this.yPrev.set(this.y);
-          }
-          if (this.isDragging) {
-            // Apply tension/damping changes that were held back during the drag
-            this.c = parseFloat(document.getElementById('tension').value);
-            this.zeta = parseFloat(document.getElementById('damping').value);
-            this.updatePhysicsParameters();
-          }
-          this.isDragging = false;
-          this.sGrab = -1;
-        };
-
-        this.canvas.addEventListener('pointerup', endDrag);
-        this.canvas.addEventListener('pointercancel', endDrag);
-      }
-
-      setupControls() {
-        const tensionSlider = document.getElementById('tension');
-        const dampingSlider = document.getElementById('damping');
-        const radiusSlider = document.getElementById('pluckRadius');
-        const resetBtn = document.getElementById('resetBtn');
-        const pauseBtn = document.getElementById('pauseBtn');
-
-        tensionSlider.addEventListener('input', (e) => {
-          if (!this.isDragging) {
-            this.c = parseFloat(e.target.value);
-            this.updatePhysicsParameters();
-          }
-          document.getElementById('tensionVal').textContent = e.target.value;
-          this.updateStabilityWarning();
-        });
-
-        dampingSlider.addEventListener('input', (e) => {
-          if (!this.isDragging) {
-            this.zeta = parseFloat(e.target.value);
-            this.updatePhysicsParameters();
-          }
-          document.getElementById('dampingVal').textContent = e.target.value;
-          this.updateStabilityWarning();
-        });
-
-        radiusSlider.addEventListener('input', (e) => {
-          this.R = parseInt(e.target.value);
-          document.getElementById('pluckRadiusVal').textContent = e.target.value;
-        });
-
-        resetBtn.addEventListener('click', () => {
-          this.reset();
-        });
-
-        pauseBtn.addEventListener('click', () => {
-          this.togglePause();
-        });
-
-        this.updateStabilityWarning();
-      }
-
-      reset() {
-        this.y.fill(0);
-        this.yPrev.fill(0);
-        this.accumulator = 0;
-      }
-
-      togglePause() {
-        this.isPaused = !this.isPaused;
-        const pauseBtn = document.getElementById('pauseBtn');
-
-        if (this.isPaused) {
-          pauseBtn.textContent = 'RESUME';
-          pauseBtn.classList.add('paused');
-        } else {
-          pauseBtn.textContent = 'PAUSE';
-          pauseBtn.classList.remove('paused');
-          this.lastTime = performance.now();
         }
-      }
+      });
 
-      fillTrapezoidProfile(sApex, yApex, R, dest) {
-        const L = this.N - 1;
-        const eps = 1e-6;
-        const s = Math.max(1 + eps, Math.min(L - 1 - eps, sApex));
-        const w = Math.max(0, Math.min(R, Math.min(s - (1 + eps), (L - 1 - eps) - s)));
-        const left = s - w;
-        const right = s + w;
+      this.canvas.addEventListener('pointermove', (ev) => {
+        if (!this.isDragging) return;
+        const p = this.toLocal(ev);
+        const s = (p.x - this.margin) / this.dx;
+        this.sGrab = Math.max(1.000001, Math.min(this.N - 2.000001, s));
 
-        for (let i = 0; i <= L; i++) {
-          let y;
-          if (i <= left) {
-            y = yApex * (i / left);
-          } else if (i >= right) {
-            y = yApex * ((L - i) / (L - right));
-          } else {
-            y = yApex;
-          }
-          dest[i] = y;
-        }
-        dest[0] = 0;
-        dest[L] = 0;
-      }
+        const maxDisp = 0.45 * this.canvas.height;
+        this.dragTarget = Math.max(-maxDisp, Math.min(maxDisp, this.midlineY - p.y));
 
-      applyDragConstraint() {
-        if (!this.isDragging || this.sGrab < 0) return;
         this.fillTrapezoidProfile(this.sGrab, this.dragTarget, this.R, this.y);
         this.yPrev.set(this.y);
-      }
+      });
 
-      stepOnce() {
-        this.applyDragConstraint();
-
-        for (let i = 1; i < this.N - 1; i++) {
-          const lap = this.y[i - 1] - 2 * this.y[i] + this.y[i + 1];
-          const vel = this.y[i] - this.yPrev[i];
-          const lapVel = (this.y[i - 1] - this.yPrev[i - 1])
-            - 2 * vel
-            + (this.y[i + 1] - this.yPrev[i + 1]);
-
-          this.yNext[i] = 2 * this.y[i] - this.yPrev[i]
-            + this.r2 * lap
-            - this.g0 * vel
-            - this.g1 * lapVel;
-        }
-
-        this.yNext[0] = 0;
-        this.yNext[this.N - 1] = 0;
-
+      const endDrag = () => {
         if (this.isDragging && this.sGrab >= 0) {
-          this.fillTrapezoidProfile(this.sGrab, this.dragTarget, this.R, this.yNext);
+          this.fillTrapezoidProfile(this.sGrab, this.dragTarget, this.R, this.y);
+          this.yPrev.set(this.y);
         }
-
-        const temp = this.yPrev;
-        this.yPrev = this.y;
-        this.y = this.yNext;
-        this.yNext = temp;
-      }
-
-      draw() {
-        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-
-        this.ctx.imageSmoothingEnabled = true;
-
-        this.ctx.shadowColor = '#000000';
-        this.ctx.shadowBlur = 2;
-        this.ctx.strokeStyle = '#000000';
-        this.ctx.lineWidth = 2;
-
-        this.ctx.beginPath();
-        this.ctx.moveTo(this.xPos[0], this.midlineY - this.y[0]);
-
-        for (let i = 1; i < this.N; i++) {
-          this.ctx.lineTo(this.xPos[i], this.midlineY - this.y[i]);
+        if (this.isDragging) {
+          // Apply tension/damping changes that were held back during the drag
+          this.c = parseFloat(document.getElementById('tension').value);
+          this.zeta = parseFloat(document.getElementById('damping').value);
+          this.updatePhysicsParameters();
         }
+        this.isDragging = false;
+        this.sGrab = -1;
+      };
 
-        this.ctx.stroke();
+      this.canvas.addEventListener('pointerup', endDrag);
+      this.canvas.addEventListener('pointercancel', endDrag);
+    }
 
-        this.ctx.shadowColor = 'transparent';
-        this.ctx.shadowBlur = 0;
+    setupControls() {
+      const tensionSlider = document.getElementById('tension');
+      const dampingSlider = document.getElementById('damping');
+      const radiusSlider = document.getElementById('pluckRadius');
+      const resetBtn = document.getElementById('resetBtn');
+      const pauseBtn = document.getElementById('pauseBtn');
 
-        this.ctx.fillStyle = '#666';
-        this.ctx.fillRect(this.xPos[0] - 3, this.midlineY - 3, 6, 6);
-        this.ctx.fillRect(this.xPos[this.N - 1] - 3, this.midlineY - 3, 6, 6);
-      }
-
-      frame(currentTime) {
-        if (!this.isPaused) {
-          const deltaTime = (currentTime - this.lastTime) / 1000;
-          this.lastTime = currentTime;
-          this.accumulator += deltaTime;
-
-          const MAX_SUBSTEPS = 240;
-          this.accumulator = Math.min(this.accumulator, MAX_SUBSTEPS * this.dt);
-
-          let steps = 0;
-          const maxSteps = 32;
-          while (this.accumulator >= this.dt && steps < maxSteps) {
-            this.stepOnce();
-            this.accumulator -= this.dt;
-            steps++;
-          }
-        } else {
-          this.lastTime = currentTime;
+      tensionSlider.addEventListener('input', (e) => {
+        if (!this.isDragging) {
+          this.c = parseFloat(e.target.value);
+          this.updatePhysicsParameters();
         }
+        document.getElementById('tensionVal').textContent = e.target.value;
+        this.updateStabilityWarning();
+      });
 
-        this.draw();
-        requestAnimationFrame((time) => this.frame(time));
-      }
+      dampingSlider.addEventListener('input', (e) => {
+        if (!this.isDragging) {
+          this.zeta = parseFloat(e.target.value);
+          this.updatePhysicsParameters();
+        }
+        document.getElementById('dampingVal').textContent = e.target.value;
+        this.updateStabilityWarning();
+      });
 
-      start() {
-        requestAnimationFrame((time) => this.frame(time));
+      radiusSlider.addEventListener('input', (e) => {
+        this.R = parseInt(e.target.value);
+        document.getElementById('pluckRadiusVal').textContent = e.target.value;
+      });
+
+      resetBtn.addEventListener('click', () => {
+        this.reset();
+      });
+
+      pauseBtn.addEventListener('click', () => {
+        this.togglePause();
+      });
+
+      this.updateStabilityWarning();
+    }
+
+    reset() {
+      this.y.fill(0);
+      this.yPrev.fill(0);
+      this.accumulator = 0;
+    }
+
+    togglePause() {
+      this.isPaused = !this.isPaused;
+      const pauseBtn = document.getElementById('pauseBtn');
+
+      if (this.isPaused) {
+        pauseBtn.textContent = 'RESUME';
+        pauseBtn.classList.add('paused');
+      } else {
+        pauseBtn.textContent = 'PAUSE';
+        pauseBtn.classList.remove('paused');
+        this.lastTime = performance.now();
       }
     }
 
-    window.addEventListener('load', () => {
-      new StringSimulation('stringCanvas');
-    });
-  </script>
-</body>
-</html>
+    fillTrapezoidProfile(sApex, yApex, R, dest) {
+      const L = this.N - 1;
+      const eps = 1e-6;
+      const s = Math.max(1 + eps, Math.min(L - 1 - eps, sApex));
+      const w = Math.max(0, Math.min(R, Math.min(s - (1 + eps), (L - 1 - eps) - s)));
+      const left = s - w;
+      const right = s + w;
+
+      for (let i = 0; i <= L; i++) {
+        let y;
+        if (i <= left) {
+          y = yApex * (i / left);
+        } else if (i >= right) {
+          y = yApex * ((L - i) / (L - right));
+        } else {
+          y = yApex;
+        }
+        dest[i] = y;
+      }
+      dest[0] = 0;
+      dest[L] = 0;
+    }
+
+    applyDragConstraint() {
+      if (!this.isDragging || this.sGrab < 0) return;
+      this.fillTrapezoidProfile(this.sGrab, this.dragTarget, this.R, this.y);
+      this.yPrev.set(this.y);
+    }
+
+    stepOnce() {
+      this.applyDragConstraint();
+
+      for (let i = 1; i < this.N - 1; i++) {
+        const lap = this.y[i - 1] - 2 * this.y[i] + this.y[i + 1];
+        const vel = this.y[i] - this.yPrev[i];
+        const lapVel = (this.y[i - 1] - this.yPrev[i - 1])
+          - 2 * vel
+          + (this.y[i + 1] - this.yPrev[i + 1]);
+
+        this.yNext[i] = 2 * this.y[i] - this.yPrev[i]
+          + this.r2 * lap
+          - this.g0 * vel
+          - this.g1 * lapVel;
+      }
+
+      this.yNext[0] = 0;
+      this.yNext[this.N - 1] = 0;
+
+      if (this.isDragging && this.sGrab >= 0) {
+        this.fillTrapezoidProfile(this.sGrab, this.dragTarget, this.R, this.yNext);
+      }
+
+      const temp = this.yPrev;
+      this.yPrev = this.y;
+      this.y = this.yNext;
+      this.yNext = temp;
+    }
+
+    draw() {
+      this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+      this.ctx.imageSmoothingEnabled = true;
+
+      this.ctx.shadowColor = '#000000';
+      this.ctx.shadowBlur = 2;
+      this.ctx.strokeStyle = '#000000';
+      this.ctx.lineWidth = 2;
+
+      this.ctx.beginPath();
+      this.ctx.moveTo(this.xPos[0], this.midlineY - this.y[0]);
+
+      for (let i = 1; i < this.N; i++) {
+        this.ctx.lineTo(this.xPos[i], this.midlineY - this.y[i]);
+      }
+
+      this.ctx.stroke();
+
+      this.ctx.shadowColor = 'transparent';
+      this.ctx.shadowBlur = 0;
+
+      this.ctx.fillStyle = '#666';
+      this.ctx.fillRect(this.xPos[0] - 3, this.midlineY - 3, 6, 6);
+      this.ctx.fillRect(this.xPos[this.N - 1] - 3, this.midlineY - 3, 6, 6);
+    }
+
+    frame(currentTime) {
+      if (!this.isPaused) {
+        const deltaTime = (currentTime - this.lastTime) / 1000;
+        this.lastTime = currentTime;
+        this.accumulator += deltaTime;
+
+        const MAX_SUBSTEPS = 240;
+        this.accumulator = Math.min(this.accumulator, MAX_SUBSTEPS * this.dt);
+
+        let steps = 0;
+        const maxSteps = 32;
+        while (this.accumulator >= this.dt && steps < maxSteps) {
+          this.stepOnce();
+          this.accumulator -= this.dt;
+          steps++;
+        }
+      } else {
+        this.lastTime = currentTime;
+      }
+
+      this.draw();
+      requestAnimationFrame((time) => this.frame(time));
+    }
+
+    start() {
+      requestAnimationFrame((time) => this.frame(time));
+    }
+  }
+
+  window.addEventListener('load', () => {
+    new StringSimulation('stringCanvas');
+  });
+</script>

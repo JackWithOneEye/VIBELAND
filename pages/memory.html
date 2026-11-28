@@ -1,9 +1,11 @@
-<!DOCTYPE html>
-<html lang="en">
 <head>
-  <meta charset="UTF-8">
   <title>Memory - VIBELAND</title>
-  <link rel="stylesheet" type="text/css" href="../assets/styles.css">
+  <meta name="heading" content="🧠 MEMORY 🧠">
+  <meta name="tagline" content="~*~ 16, 32 Or 64 Cards &bull; Flip Two &bull; Remember Everything ~*~">
+  <meta name="ticker" content="★ WELCOME TO VIBELAND ★ MEMORY ★ 16, 32 OR 64 CARDS ★ 1 TO 4 PLAYERS ★ TRAIN YOUR BRAIN ★">
+  <meta name="width" content="wide">
+  <meta name="category" content="games">
+  <meta name="label" content="Memory">
   <style>
     .mem-controls {
       display: flex;
@@ -206,255 +208,233 @@
     }
   </style>
 </head>
-<body>
-  <div class="container wide">
-    <div class="outer-border">
-      <div class="header">
-        <h1>🧠 MEMORY 🧠</h1>
-        <p>~*~ 16, 32 Or 64 Cards &bull; Flip Two &bull; Remember Everything ~*~</p>
-      </div>
 
-      <div class="ticker" aria-label="site news">
-        <div class="marquee">★ WELCOME TO VIBELAND ★ MEMORY ★ 16, 32 OR 64 CARDS ★ 1 TO 4 PLAYERS ★ TRAIN YOUR BRAIN ★</div>
-      </div>
+<div class="mem-controls">
+  <label>Cards:<select id="mem-size">
+    <option value="16">16 (8 pairs)</option>
+    <option value="32">32 (16 pairs)</option>
+    <option value="64">64 (32 pairs)</option>
+  </select></label>
+  <label>Players:<select id="mem-count">
+    <option value="1">1 (Solo)</option>
+    <option value="2">2</option>
+    <option value="3">3</option>
+    <option value="4">4</option>
+  </select></label>
+  <button type="button" id="mem-new">New Game</button>
+</div>
 
-      <div class="content">
-        <div class="mem-controls">
-          <label>Cards:<select id="mem-size">
-            <option value="16">16 (8 pairs)</option>
-            <option value="32">32 (16 pairs)</option>
-            <option value="64">64 (32 pairs)</option>
-          </select></label>
-          <label>Players:<select id="mem-count">
-            <option value="1">1 (Solo)</option>
-            <option value="2">2</option>
-            <option value="3">3</option>
-            <option value="4">4</option>
-          </select></label>
-          <button type="button" id="mem-new">New Game</button>
-        </div>
+<div class="mem-players" id="mem-players"></div>
+<div class="mem-status" id="mem-status" role="status"></div>
 
-        <div class="mem-players" id="mem-players"></div>
-        <div class="mem-status" id="mem-status" role="status"></div>
+<div class="mem-stage">
+  <div class="mem-board" id="mem-board" aria-label="memory cards"></div>
+</div>
 
-        <div class="mem-stage">
-          <div class="mem-board" id="mem-board" aria-label="memory cards"></div>
-        </div>
+<div class="mem-help">
+  <h3>❓ How To Play</h3>
+  <ul>
+    <li>All cards lie <b>face down</b> &ndash; every picture appears exactly twice</li>
+    <li>On your turn, <b>flip two cards</b>. A matching pair is yours and you <b>go again</b></li>
+    <li>No match? The cards turn back over and the <b>next player</b> takes a turn</li>
+    <li>When all pairs are found, the player with the <b>most pairs</b> wins</li>
+    <li>Solo: find all pairs in as <b>few moves</b> as possible</li>
+  </ul>
+</div>
 
-        <div class="mem-help">
-          <h3>❓ How To Play</h3>
-          <ul>
-            <li>All cards lie <b>face down</b> &ndash; every picture appears exactly twice</li>
-            <li>On your turn, <b>flip two cards</b>. A matching pair is yours and you <b>go again</b></li>
-            <li>No match? The cards turn back over and the <b>next player</b> takes a turn</li>
-            <li>When all pairs are found, the player with the <b>most pairs</b> wins</li>
-            <li>Solo: find all pairs in as <b>few moves</b> as possible</li>
-          </ul>
-        </div>
+<hr class="thick">
 
-        <hr class="thick">
+<script>
+  // 32 pictures: no smileys or people, and no two that share a shape and color.
+  const PICTURES = [
+    ["🐘", "elephant"], ["🦒", "giraffe"], ["🐙", "octopus"], ["🐢", "turtle"],
+    ["🦋", "butterfly"], ["🐧", "penguin"], ["🐌", "snail"], ["🐝", "bee"],
+    ["🦜", "parrot"], ["🐳", "whale"], ["🦩", "flamingo"], ["🍍", "pineapple"],
+    ["🍌", "banana"], ["🍄", "mushroom"], ["🍕", "pizza"], ["🥕", "carrot"],
+    ["🍇", "grapes"], ["🍿", "popcorn"], ["🍩", "doughnut"], ["🌵", "cactus"],
+    ["🌻", "sunflower"], ["🌈", "rainbow"], ["❄️", "snowflake"], ["🚀", "rocket"],
+    ["🚲", "bicycle"], ["🚂", "locomotive"], ["🎸", "guitar"], ["🔑", "key"],
+    ["💡", "light bulb"], ["⏰", "alarm clock"], ["🧲", "magnet"], ["⚽", "soccer ball"]
+  ];
+  const STORE = "vibeland.memory";
+  const SIZES = { 16: 4, 32: 8, 64: 8 }; // card count -> columns
+  const FLIP_BACK_MS = 1400;
 
-        <div class="footer">
-          <div><a href="../home">← Back to VIBELAND</a></div>
-          <div>© 1999 VIBELAND - All Rights Reserved</div>
-        </div>
-      </div>
-    </div>
-  </div>
+  const boardEl = document.getElementById("mem-board");
+  const playersEl = document.getElementById("mem-players");
+  const statusEl = document.getElementById("mem-status");
+  const countEl = document.getElementById("mem-count");
+  const sizeEl = document.getElementById("mem-size");
 
-  <script>
-    // 32 pictures: no smileys or people, and no two that share a shape and color.
-    const PICTURES = [
-      ["🐘", "elephant"], ["🦒", "giraffe"], ["🐙", "octopus"], ["🐢", "turtle"],
-      ["🦋", "butterfly"], ["🐧", "penguin"], ["🐌", "snail"], ["🐝", "bee"],
-      ["🦜", "parrot"], ["🐳", "whale"], ["🦩", "flamingo"], ["🍍", "pineapple"],
-      ["🍌", "banana"], ["🍄", "mushroom"], ["🍕", "pizza"], ["🥕", "carrot"],
-      ["🍇", "grapes"], ["🍿", "popcorn"], ["🍩", "doughnut"], ["🌵", "cactus"],
-      ["🌻", "sunflower"], ["🌈", "rainbow"], ["❄️", "snowflake"], ["🚀", "rocket"],
-      ["🚲", "bicycle"], ["🚂", "locomotive"], ["🎸", "guitar"], ["🔑", "key"],
-      ["💡", "light bulb"], ["⏰", "alarm clock"], ["🧲", "magnet"], ["⚽", "soccer ball"]
-    ];
-    const STORE = "vibeland.memory";
-    const SIZES = { 16: 4, 32: 8, 64: 8 }; // card count -> columns
-    const FLIP_BACK_MS = 1400;
+  const saved = JSON.parse(localStorage.getItem(STORE) || "{}");
+  let playerCount = saved.players || 1;
+  let cardCount = SIZES[saved.cards] ? saved.cards : 64;
+  let pairs = cardCount / 2;
+  let deck = [];
+  let cards = [];
+  let open = [];
+  let flipBackTimer = null;
+  let matchTimer = null;
+  let current = 0;
+  let won = [];
+  let moves = 0;
+  let found = 0;
+  let startTime = 0;
+  let clockTimer = null;
 
-    const boardEl = document.getElementById("mem-board");
-    const playersEl = document.getElementById("mem-players");
-    const statusEl = document.getElementById("mem-status");
-    const countEl = document.getElementById("mem-count");
-    const sizeEl = document.getElementById("mem-size");
+  function shuffle(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
 
-    const saved = JSON.parse(localStorage.getItem(STORE) || "{}");
-    let playerCount = saved.players || 1;
-    let cardCount = SIZES[saved.cards] ? saved.cards : 64;
-    let pairs = cardCount / 2;
-    let deck = [];
-    let cards = [];
-    let open = [];
-    let flipBackTimer = null;
-    let matchTimer = null;
-    let current = 0;
-    let won = [];
-    let moves = 0;
-    let found = 0;
-    let startTime = 0;
-    let clockTimer = null;
+  function elapsed() {
+    if (!startTime) return "0:00";
+    const s = Math.floor((Date.now() - startTime) / 1000);
+    return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+  }
 
-    function shuffle(arr) {
-      for (let i = arr.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [arr[i], arr[j]] = [arr[j], arr[i]];
-      }
-      return arr;
+  function renderPlayers() {
+    if (playerCount === 1) {
+      playersEl.innerHTML =
+        "<div class=\"mem-player\"><div class=\"name\">Moves</div><div class=\"score\">" + moves + "</div></div>" +
+        "<div class=\"mem-player\"><div class=\"name\">Pairs</div><div class=\"score\">" + found + " / " + pairs + "</div></div>" +
+        "<div class=\"mem-player\"><div class=\"name\">Time</div><div class=\"score\">" + elapsed() + "</div></div>";
+      return;
+    }
+    playersEl.innerHTML = won.map(function (pairs, p) {
+      const active = p === current && found < pairs ? " active" : "";
+      return "<div class=\"mem-player" + active + "\"><div class=\"name\">Player " + (p + 1) + "</div>" +
+        "<div class=\"score\">" + pairs.length + "</div>" +
+        "<div class=\"won\">" + pairs.map(function (k) { return PICTURES[k][0]; }).join("") + "</div></div>";
+    }).join("");
+  }
+
+  function setStatus(text, win) {
+    statusEl.textContent = text;
+    statusEl.classList.toggle("win", !!win);
+  }
+
+  function turnStatus() {
+    setStatus(playerCount === 1 ? "Flip two cards to find a pair!" : "Player " + (current + 1) + ", your turn!");
+  }
+
+  function newGame() {
+    clearTimeout(flipBackTimer);
+    clearTimeout(matchTimer);
+    clearInterval(clockTimer);
+    flipBackTimer = null;
+    clockTimer = null;
+    pairs = cardCount / 2;
+    const picked = shuffle(PICTURES.map(function (_, k) { return k; })).slice(0, pairs);
+    deck = shuffle(picked.concat(picked));
+    open = [];
+    current = 0;
+    won = Array.from({ length: playerCount }, function () { return []; });
+    moves = 0;
+    found = 0;
+    startTime = 0;
+
+    boardEl.innerHTML = "";
+    boardEl.style.gridTemplateColumns = "repeat(" + SIZES[cardCount] + ", 86px)";
+    cards = deck.map(function (k, i) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "card";
+      btn.setAttribute("aria-label", "Face-down card " + (i + 1));
+      btn.innerHTML = "<span class=\"card-inner\"><span class=\"card-back\" aria-hidden=\"true\"></span>" +
+        "<span class=\"card-face\" aria-hidden=\"true\">" + PICTURES[k][0] + "</span></span>";
+      btn.addEventListener("click", function () { flip(i); });
+      boardEl.appendChild(btn);
+      return btn;
+    });
+
+    renderPlayers();
+    turnStatus();
+  }
+
+  function flipBack() {
+    clearTimeout(flipBackTimer);
+    flipBackTimer = null;
+    open.forEach(function (i) {
+      cards[i].classList.remove("up");
+      cards[i].setAttribute("aria-label", "Face-down card " + (i + 1));
+    });
+    open = [];
+    current = (current + 1) % playerCount;
+    renderPlayers();
+    turnStatus();
+  }
+
+  function flip(i) {
+    // A click during the "no match" pause turns the two cards back right away.
+    if (flipBackTimer) flipBack();
+    const card = cards[i];
+    if (open.length === 2 || card.classList.contains("up") || card.classList.contains("matched")) return;
+
+    if (!startTime) {
+      startTime = Date.now();
+      if (playerCount === 1) clockTimer = setInterval(renderPlayers, 1000);
     }
 
-    function elapsed() {
-      if (!startTime) return "0:00";
-      const s = Math.floor((Date.now() - startTime) / 1000);
-      return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+    card.classList.add("up");
+    card.setAttribute("aria-label", PICTURES[deck[i]][1]);
+    open.push(i);
+    if (open.length < 2) return;
+
+    moves++;
+    const [a, b] = open;
+    if (deck[a] !== deck[b]) {
+      setStatus(playerCount === 1 ? "No match!" : "No match! Next up: Player " + ((current + 1) % playerCount + 1));
+      renderPlayers();
+      flipBackTimer = setTimeout(flipBack, FLIP_BACK_MS);
+      return;
     }
 
-    function renderPlayers() {
-      if (playerCount === 1) {
-        playersEl.innerHTML =
-          "<div class=\"mem-player\"><div class=\"name\">Moves</div><div class=\"score\">" + moves + "</div></div>" +
-          "<div class=\"mem-player\"><div class=\"name\">Pairs</div><div class=\"score\">" + found + " / " + pairs + "</div></div>" +
-          "<div class=\"mem-player\"><div class=\"name\">Time</div><div class=\"score\">" + elapsed() + "</div></div>";
-        return;
-      }
-      playersEl.innerHTML = won.map(function (pairs, p) {
-        const active = p === current && found < pairs ? " active" : "";
-        return "<div class=\"mem-player" + active + "\"><div class=\"name\">Player " + (p + 1) + "</div>" +
-          "<div class=\"score\">" + pairs.length + "</div>" +
-          "<div class=\"won\">" + pairs.map(function (k) { return PICTURES[k][0]; }).join("") + "</div></div>";
-      }).join("");
-    }
-
-    function setStatus(text, win) {
-      statusEl.textContent = text;
-      statusEl.classList.toggle("win", !!win);
-    }
-
-    function turnStatus() {
-      setStatus(playerCount === 1 ? "Flip two cards to find a pair!" : "Player " + (current + 1) + ", your turn!");
-    }
-
-    function newGame() {
-      clearTimeout(flipBackTimer);
-      clearTimeout(matchTimer);
-      clearInterval(clockTimer);
-      flipBackTimer = null;
-      clockTimer = null;
-      pairs = cardCount / 2;
-      const picked = shuffle(PICTURES.map(function (_, k) { return k; })).slice(0, pairs);
-      deck = shuffle(picked.concat(picked));
-      open = [];
-      current = 0;
-      won = Array.from({ length: playerCount }, function () { return []; });
-      moves = 0;
-      found = 0;
-      startTime = 0;
-
-      boardEl.innerHTML = "";
-      boardEl.style.gridTemplateColumns = "repeat(" + SIZES[cardCount] + ", 86px)";
-      cards = deck.map(function (k, i) {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "card";
-        btn.setAttribute("aria-label", "Face-down card " + (i + 1));
-        btn.innerHTML = "<span class=\"card-inner\"><span class=\"card-back\" aria-hidden=\"true\"></span>" +
-          "<span class=\"card-face\" aria-hidden=\"true\">" + PICTURES[k][0] + "</span></span>";
-        btn.addEventListener("click", function () { flip(i); });
-        boardEl.appendChild(btn);
-        return btn;
+    const k = deck[a];
+    won[current].push(k);
+    found++;
+    setStatus("Pair! " + PICTURES[k][0] + " " + PICTURES[k][1] + (playerCount === 1 ? "" : " for Player " + (current + 1) + " – go again!"));
+    matchTimer = setTimeout(function () {
+      [a, b].forEach(function (j) {
+        cards[j].classList.add("matched");
+        cards[j].disabled = true;
       });
-
-      renderPlayers();
-      turnStatus();
-    }
-
-    function flipBack() {
-      clearTimeout(flipBackTimer);
-      flipBackTimer = null;
-      open.forEach(function (i) {
-        cards[i].classList.remove("up");
-        cards[i].setAttribute("aria-label", "Face-down card " + (i + 1));
-      });
       open = [];
-      current = (current + 1) % playerCount;
+      if (found === pairs) gameOver();
       renderPlayers();
-      turnStatus();
+    }, 600);
+    renderPlayers();
+  }
+
+  function gameOver() {
+    clearInterval(clockTimer);
+    clockTimer = null;
+    if (playerCount === 1) {
+      setStatus("★ You found all " + pairs + " pairs in " + moves + " moves and " + elapsed() + "! ★", true);
+      return;
     }
+    const best = Math.max.apply(null, won.map(function (w) { return w.length; }));
+    const winners = won.map(function (w, p) { return w.length === best ? p + 1 : 0; }).filter(Boolean);
+    setStatus(winners.length === 1
+      ? "★ Player " + winners[0] + " wins with " + best + " pairs! ★"
+      : "★ Tie between Players " + winners.join(" & ") + " with " + best + " pairs each! ★", true);
+  }
 
-    function flip(i) {
-      // A click during the "no match" pause turns the two cards back right away.
-      if (flipBackTimer) flipBack();
-      const card = cards[i];
-      if (open.length === 2 || card.classList.contains("up") || card.classList.contains("matched")) return;
-
-      if (!startTime) {
-        startTime = Date.now();
-        if (playerCount === 1) clockTimer = setInterval(renderPlayers, 1000);
-      }
-
-      card.classList.add("up");
-      card.setAttribute("aria-label", PICTURES[deck[i]][1]);
-      open.push(i);
-      if (open.length < 2) return;
-
-      moves++;
-      const [a, b] = open;
-      if (deck[a] !== deck[b]) {
-        setStatus(playerCount === 1 ? "No match!" : "No match! Next up: Player " + ((current + 1) % playerCount + 1));
-        renderPlayers();
-        flipBackTimer = setTimeout(flipBack, FLIP_BACK_MS);
-        return;
-      }
-
-      const k = deck[a];
-      won[current].push(k);
-      found++;
-      setStatus("Pair! " + PICTURES[k][0] + " " + PICTURES[k][1] + (playerCount === 1 ? "" : " for Player " + (current + 1) + " – go again!"));
-      matchTimer = setTimeout(function () {
-        [a, b].forEach(function (j) {
-          cards[j].classList.add("matched");
-          cards[j].disabled = true;
-        });
-        open = [];
-        if (found === pairs) gameOver();
-        renderPlayers();
-      }, 600);
-      renderPlayers();
-    }
-
-    function gameOver() {
-      clearInterval(clockTimer);
-      clockTimer = null;
-      if (playerCount === 1) {
-        setStatus("★ You found all " + pairs + " pairs in " + moves + " moves and " + elapsed() + "! ★", true);
-        return;
-      }
-      const best = Math.max.apply(null, won.map(function (w) { return w.length; }));
-      const winners = won.map(function (w, p) { return w.length === best ? p + 1 : 0; }).filter(Boolean);
-      setStatus(winners.length === 1
-        ? "★ Player " + winners[0] + " wins with " + best + " pairs! ★"
-        : "★ Tie between Players " + winners.join(" & ") + " with " + best + " pairs each! ★", true);
-    }
-
-    function changeSettings() {
-      playerCount = Number(countEl.value);
-      cardCount = Number(sizeEl.value);
-      localStorage.setItem(STORE, JSON.stringify({ players: playerCount, cards: cardCount }));
-      newGame();
-    }
-
-    countEl.value = String(playerCount);
-    sizeEl.value = String(cardCount);
-    countEl.addEventListener("change", changeSettings);
-    sizeEl.addEventListener("change", changeSettings);
-    document.getElementById("mem-new").addEventListener("click", newGame);
-
+  function changeSettings() {
+    playerCount = Number(countEl.value);
+    cardCount = Number(sizeEl.value);
+    localStorage.setItem(STORE, JSON.stringify({ players: playerCount, cards: cardCount }));
     newGame();
-  </script>
-</body>
-</html>
+  }
+
+  countEl.value = String(playerCount);
+  sizeEl.value = String(cardCount);
+  countEl.addEventListener("change", changeSettings);
+  sizeEl.addEventListener("change", changeSettings);
+  document.getElementById("mem-new").addEventListener("click", newGame);
+
+  newGame();
+</script>

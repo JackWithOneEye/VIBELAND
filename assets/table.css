@@ -1,0 +1,165 @@
+/* The table games against Claude: setup fields, players, game log and table talk (see llm.js) */
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.panel {
+  background: #FFFFFF;
+  border: 2px inset #C0C0C0;
+  padding: 8px;
+}
+
+.panel-title {
+  font-weight: bold;
+  color: #000080;
+  margin-bottom: 6px;
+}
+
+.players {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.players li.active {
+  background: #FFFF99;
+  border-color: #FF00FF;
+}
+
+.players .name {
+  flex: 1;
+  font-weight: bold;
+}
+
+.llm-setup {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.llm-setup input,
+.llm-setup textarea,
+.llm-setup select {
+  width: 100%;
+  box-sizing: border-box;
+  font-size: 12px;
+}
+
+.llm-setup textarea {
+  font-family: inherit;
+  resize: vertical;
+}
+
+.llm-setup small {
+  color: #606060;
+}
+
+#key-status {
+  font-weight: bold;
+  color: #000080;
+}
+
+#key-status.failed {
+  color: #C00000;
+}
+
+#log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  font-size: 12px;
+}
+
+#log li {
+  margin: 0 0 3px 0;
+}
+
+#log .comment {
+  color: #800080;
+}
+
+#log .whisper {
+  color: #606060;
+  font-style: italic;
+}
+
+#log .thought {
+  color: #808080;
+  font-style: italic;
+}
+
+.say.private {
+  font-style: normal;
+  font-weight: bold;
+  color: #000000;
+  background: #FFFF99;
+}
+
+#comment-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 8px;
+  font-size: 12px;
+}
+
+#comment-row[hidden] {
+  display: none;
+}
+
+#comment {
+  flex: 1 1 150px;
+  min-width: 0;
+  font-size: inherit;
+}
+
+.comment-to {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.comment-to label {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-weight: normal;
+  cursor: pointer;
+}
+
+.comment-to input {
+  margin: 0;
+}
+
+/* Claude model choice and thinking checkbox in the games' setup */
+.llm-setup .model-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}
+
+/* Narrow setup panels put the checkbox below the dropdown instead of cutting off its text. */
+.llm-setup .model-row select {
+  flex: 1 1 180px;
+  width: auto;
+  min-width: 0;
+}
+
+.llm-setup .model-row label {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.llm-setup .model-row input {
+  width: auto;
+  margin: 0;
+}

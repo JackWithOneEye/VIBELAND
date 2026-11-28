@@ -2,20 +2,18 @@
 
 ## Commands
 
-- **Build**: `bun build.js` - Updates index.html with links to all HTML pages in /pages
-- **Build (watch mode)**: `bun build.js --watch` - Watches /pages directory and rebuilds on changes
 - **Start server**: `bun server.js` - Starts server on <http://localhost:3000>
 - **No test suite**: This project has no automated tests
 
 ## Architecture
 
 - **Runtime**: Bun-based web server with static HTML pages
-- **Server**: server.js - Bun.serve() with route handlers; handles /guestbook with dynamic HTML generation
+- **Server**: server.js - Bun.serve() with route handlers; serves every file in pages/ at /<name> inside the shared site layout (layout()), links them on the home page, and handles /guestbook with dynamic HTML generation
 - **Database**: SQLite (vibeland.db) managed via bun:sqlite, used for guestbook entries
 - **Migrations**: migration/ directory - Sequential numbered migrations (001_initial_schema.js, etc.), run automatically on server start
 - **Frontend**: Vanilla HTML/CSS/JS with retro 90s styling theme
-- **Pages**: pages/ directory - Self-contained HTML pages with inline CSS and JavaScript
-- **Assets**: assets/ directory - Shared styles.css and other resources
+- **Pages**: pages/ directory - One HTML file per page with inline CSS and JavaScript. A page starts with its `<head>` contents and holds only what goes inside the window; the server adds the doctype, styles.css, header, ticker and footer. Metas in its head: `heading`, `tagline`, `ticker`, optional `width` (`wide`/`extra-wide`) and `back` (footer link text), and `category` (`games`, `music`, `science`, `art`, `information`), `label` and optional `badge` (`llm`) for its home page link. Adding a file adds the page; restart the server to pick it up
+- **Assets**: assets/ directory - Shared styles.css and other resources; the games against Claude share llm.js (prompts, key check, table talk, game log) and table.css
 
 ## Code Style & Conventions
 

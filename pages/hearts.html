@@ -1,10 +1,13 @@
-<!DOCTYPE html>
-<html lang="en">
-
 <head>
-  <meta charset="UTF-8">
   <title>Hearts - VIBELAND</title>
-  <link rel="stylesheet" type="text/css" href="../assets/styles.css">
+  <meta name="heading" content="♥️ HEARTS ♥️">
+  <meta name="tagline" content="~*~ You vs. three card sharks ~*~">
+  <meta name="ticker" content="★ WELCOME TO VIBELAND ★ DODGE THE HEARTS ★ BEWARE THE QUEEN OF SPADES ★ SHOOT THE MOON ★">
+  <meta name="width" content="extra-wide">
+  <meta name="category" content="games">
+  <meta name="label" content="Hearts">
+  <meta name="badge" content="llm">
+  <link rel="stylesheet" type="text/css" href="../assets/table.css">
   <link rel="stylesheet" type="text/css" href="../assets/cards.css">
   <style type="text/css">
     .table {
@@ -340,36 +343,7 @@
     }
 
     .llm-setup {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
       margin-bottom: 12px;
-    }
-
-    .llm-setup input,
-    .llm-setup textarea,
-    .llm-setup select {
-      width: 100%;
-      box-sizing: border-box;
-      font-size: 12px;
-    }
-
-    .llm-setup textarea {
-      font-family: inherit;
-      resize: vertical;
-    }
-
-    .llm-setup small {
-      color: #606060;
-    }
-
-    #key-status {
-      font-weight: bold;
-      color: #000080;
-    }
-
-    #key-status.failed {
-      color: #c00000;
     }
 
     /* What a player last said, next to their seat */
@@ -399,10 +373,6 @@
     }
 
     .say.private {
-      font-style: normal;
-      font-weight: bold;
-      color: #000;
-      background: #ffff99;
       border-color: #ff00ff;
     }
 
@@ -426,1242 +396,1166 @@
     }
 
     #log {
-      list-style: none;
-      margin: 0;
-      padding: 0;
       height: 170px;
-      overflow-y: auto;
       overscroll-behavior: contain;
-      font-size: 12px;
-    }
-
-    #log li {
-      margin: 0 0 3px 0;
     }
 
     #log li:last-child {
       font-weight: bold;
     }
 
-    #log .comment {
-      color: #800080;
-    }
-
     #log .whisper,
     #log .thought {
       color: #707070;
-      font-style: italic;
     }
   </style>
 </head>
 
-<body>
-  <div class="container extra-wide">
-    <div class="outer-border">
-      <div class="header">
-        <h1>♥️ HEARTS ♥️</h1>
-        <p>~*~ You vs. three card sharks ~*~</p>
-      </div>
+<div class="table" id="table">
+  <div class="label" id="label2" style="left:50%;top:10px;transform:translateX(-50%)"></div>
+  <div class="hand" id="hand2" style="top:36px;left:0;right:0;height:72px"></div>
+  <div class="label" id="label1" style="left:12px;top:118px"></div>
+  <div class="hand" id="hand1" style="left:24px;top:146px;width:50px;height:300px"></div>
+  <div class="label" id="label3" style="right:12px;top:118px"></div>
+  <div class="hand" id="hand3" style="right:24px;top:146px;width:50px;height:300px"></div>
 
-      <div class="ticker" aria-label="site news">
-        <div class="marquee">★ WELCOME TO VIBELAND ★ DODGE THE HEARTS ★ BEWARE THE QUEEN OF SPADES ★ SHOOT THE MOON ★</div>
-      </div>
+  <div class="trick-slot" id="slot2" style="left:435px;top:150px"></div>
+  <div class="trick-slot" id="slot1" style="left:345px;top:225px"></div>
+  <div class="trick-slot" id="slot3" style="left:525px;top:225px"></div>
+  <div class="trick-slot" id="slot0" style="left:435px;top:300px"></div>
 
-      <div class="content">
-        <div class="table" id="table">
-          <div class="label" id="label2" style="left:50%;top:10px;transform:translateX(-50%)"></div>
-          <div class="hand" id="hand2" style="top:36px;left:0;right:0;height:72px"></div>
-          <div class="label" id="label1" style="left:12px;top:118px"></div>
-          <div class="hand" id="hand1" style="left:24px;top:146px;width:50px;height:300px"></div>
-          <div class="label" id="label3" style="right:12px;top:118px"></div>
-          <div class="hand" id="hand3" style="right:24px;top:146px;width:50px;height:300px"></div>
+  <div class="bubble" id="bubble0" style="right:84px;bottom:178px;width:240px" hidden></div>
+  <div class="bubble" id="bubble1" style="left:84px;top:146px;width:240px" hidden></div>
+  <div class="bubble" id="bubble2" style="left:616px;top:36px;width:290px" hidden></div>
+  <div class="bubble" id="bubble3" style="right:84px;top:190px;width:240px" hidden></div>
 
-          <div class="trick-slot" id="slot2" style="left:435px;top:150px"></div>
-          <div class="trick-slot" id="slot1" style="left:345px;top:225px"></div>
-          <div class="trick-slot" id="slot3" style="left:525px;top:225px"></div>
-          <div class="trick-slot" id="slot0" style="left:435px;top:300px"></div>
+  <div class="hearts-badge" id="heartsBadge">♥ BROKEN</div>
+  <button class="pass-btn" id="passBtn">Pass</button>
+  <div class="status" id="status"></div>
+  <div class="label" id="label0" style="left:50%;top:474px;transform:translateX(-50%)"></div>
+  <div class="hand south" id="hand0"></div>
+</div>
 
-          <div class="bubble" id="bubble0" style="right:84px;bottom:178px;width:240px" hidden></div>
-          <div class="bubble" id="bubble1" style="left:84px;top:146px;width:240px" hidden></div>
-          <div class="bubble" id="bubble2" style="left:616px;top:36px;width:290px" hidden></div>
-          <div class="bubble" id="bubble3" style="right:84px;top:190px;width:240px" hidden></div>
-
-          <div class="hearts-badge" id="heartsBadge">♥ BROKEN</div>
-          <button class="pass-btn" id="passBtn">Pass</button>
-          <div class="status" id="status"></div>
-          <div class="label" id="label0" style="left:50%;top:474px;transform:translateX(-50%)"></div>
-          <div class="hand south" id="hand0"></div>
-        </div>
-
-        <div class="controls-row">
-          <button id="newGameBtn">New Game</button>
-          &nbsp; Deal #<span id="seedText"></span> &middot; first to 100 points ends the game, lowest score wins
-          <div id="comment-row" hidden>
-            <input type="text" id="comment" maxlength="100" placeholder="💬 Say something with your next card (optional)" aria-label="Comment for your next move (optional)">
-            <span class="comment-to" role="group" aria-label="Who hears your comment privately"></span>
-          </div>
-        </div>
-
-        <div class="below">
-          <table class="scores">
-            <thead id="scoreHead"></thead>
-            <tbody id="scoreBody"></tbody>
-          </table>
-          <div class="log-panel">
-            <h3>Break room chatter</h3>
-            <ul id="log"></ul>
-          </div>
-          <div class="rules">
-            <h3>How to play</h3>
-            <ul>
-              <li>Pass 3 cards: left, right, across, then keep. Click cards to pick them.</li>
-              <li>The 2♣ leads the first trick. Follow suit if you can.</li>
-              <li>No ♥ or Q♠ on the first trick (unless that's all you have).</li>
-              <li>Hearts can't be led until one has been played.</li>
-              <li>Each ♥ costs 1 point, the Q♠ costs 13.</li>
-              <li>Take all 26 points to shoot the moon: everyone else gets 26.</li>
-            </ul>
-          </div>
-        </div>
-
-        <hr class="thick">
-
-        <div class="footer">
-          <div><a href="../home">← Back to VIBELAND</a></div>
-          <div>© 1999 VIBELAND - All Rights Reserved</div>
-        </div>
-      </div>
-    </div>
+<div class="controls-row">
+  <button id="newGameBtn">New Game</button>
+  &nbsp; Deal #<span id="seedText"></span> &middot; first to 100 points ends the game, lowest score wins
+  <div id="comment-row" hidden>
+    <input type="text" id="comment" maxlength="100" placeholder="💬 Say something with your next card (optional)" aria-label="Comment for your next move (optional)">
+    <span class="comment-to" role="group" aria-label="Who hears your comment privately"></span>
   </div>
+</div>
 
-  <div class="overlay" id="setup" style="display:flex">
-    <div class="modal setup">
-      <h2>♥ Lunch-break Hearts ♥</h2>
-      <p>Doris, Gary and Priya have saved you a chair in the break room.</p>
-      <div class="llm-setup">
-        <label for="player-name">Your name:</label>
-        <input type="text" id="player-name" maxlength="20" autocomplete="nickname">
-        <label for="player-role">Who you are to the others:</label>
-        <textarea id="player-role" rows="2" maxlength="120"></textarea>
-      </div>
-      <div class="llm-setup">
-        <label for="api-key">🤖 Play against Claude? Enter your <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">Claude API key</a>:</label>
-        <input type="password" id="api-key" placeholder="sk-ant-…" autocomplete="off" spellcheck="false">
-        <div class="model-row">
-          <select id="llm-model" aria-label="Claude model">
-            <option value="claude-haiku-5-5">Haiku 5.5 (fast)</option>
-            <option value="claude-haiku-5-5:high">Haiku 5.5, high effort</option>
-            <option value="claude-sonnet-5-5">Sonnet 5.5 (clever)</option>
-            <option value="claude-sonnet-5-5:medium">Sonnet 5.5, medium effort</option>
-            <option value="claude-sonnet-5-5:low">Sonnet 5.5, low effort</option>
-          </select>
-          <label title="Claude thinks before every move: smarter, but slower and pricier"><input type="checkbox" id="llm-thinking">🧠 Thinking</label>
-        </div>
-        <div id="key-status" aria-live="polite"></div>
-        <small>No key = the classic opponents. The key stays only in this tab's memory and goes directly to Anthropic.</small>
-      </div>
-      <button id="startBtn">Sit down and deal!</button>
-    </div>
+<div class="below">
+  <table class="scores">
+    <thead id="scoreHead"></thead>
+    <tbody id="scoreBody"></tbody>
+  </table>
+  <div class="log-panel">
+    <h3>Break room chatter</h3>
+    <ul id="log"></ul>
   </div>
-
-  <div class="overlay" id="overlay">
-    <div class="modal">
-      <h2 id="modalTitle"></h2>
-      <p id="modalText"></p>
-      <table id="modalTable"></table>
-      <button id="modalBtn"></button>
-    </div>
+  <div class="rules">
+    <h3>How to play</h3>
+    <ul>
+      <li>Pass 3 cards: left, right, across, then keep. Click cards to pick them.</li>
+      <li>The 2♣ leads the first trick. Follow suit if you can.</li>
+      <li>No ♥ or Q♠ on the first trick (unless that's all you have).</li>
+      <li>Hearts can't be led until one has been played.</li>
+      <li>Each ♥ costs 1 point, the Q♠ costs 13.</li>
+      <li>Take all 26 points to shoot the moon: everyone else gets 26.</li>
+    </ul>
   </div>
+</div>
 
-  <script src="../assets/cards.js"></script>
-  <script src="../assets/llm.js"></script>
-  <script>
-    // Seats go clockwise, and so do play and passes to the left: 0 you (south) → 1 West → 2 North → 3 East.
-    const SUITS = ["♣", "♦", "♠", "♥"];
-    const RANKS = ["2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A"];
-    const PASS_NAMES = ["left", "right", "across"];
-    const DECK = [];
-    SUITS.forEach(suit => RANKS.forEach((rank, i) => DECK.push({ suit, rank, value: i + 2, id: rank + suit })));
-    // Where q sits as seen from p, by (q - p + 3) % 4
-    const SIDES = ["on your left", "across from you", "on your right"];
+<hr class="thick">
 
-    // The lunch-break table; see assets/llm.js for what each part is for. The classic bots use these names too.
-    const CAST = {
-      people: {
-        "Doris": "Doris Kowalski, 62, office manager at Pruitt & Sons Insurance since 1974. Has run the lunchtime Hearts game in the break room for twenty years " +
-          "and keeps the score sheet in pen. Sharp-tongued but motherly to newcomers, and merciless with the Queen of Spades, especially when Gary can get her.",
-        "Gary": "Gary Pruitt, 46, sales manager and the founder's son. Loud and overconfident, talks in sales slogans, always \"going for the moon\" and rarely making it. " +
-          "Takes a bad trick personally for about ten seconds, then blames the shuffle.",
-        "Priya": "Priya Raman, 27, the IT department, busy patching every computer for Y2K. Quiet, counts every card, dry deadpan humour. " +
-          "Enjoys proving Gary wrong with numbers."
-      },
-      ties: "Doris and Gary have bickered over this table for years; Gary is technically the boss, but Doris runs the office. " +
-        "Priya keeps Doris's computer alive and quietly sides with her.",
-      guest: { nick: "Temp", role: "the new temp who started on Monday" },
-      occasion: "a lunch-break card game in an office break room in 1999",
-      whispers: "warn someone that the Queen is coming their way, suggest teaming up against the leader (the one with the fewest points), tease your rival, " +
-        "a quiet tip for the newcomer, say you think someone is shooting the moon",
-      example: (a, b) => ({ to: `"${a}, you always do that" or "Nice duck, ${b}"`, about: `"${a} is being reckless"` }),
-      language: "Speak English."
+<div class="overlay" id="setup" style="display:flex">
+  <div class="modal setup">
+    <h2>♥ Lunch-break Hearts ♥</h2>
+    <p>Doris, Gary and Priya have saved you a chair in the break room.</p>
+    <div class="llm-setup">
+      <label for="player-name">Your name:</label>
+      <input type="text" id="player-name" maxlength="20" autocomplete="nickname">
+      <label for="player-role">Who you are to the others:</label>
+      <textarea id="player-role" rows="2" maxlength="120"></textarea>
+    </div>
+    <div class="llm-setup">
+      <label for="api-key">🤖 Play against Claude? Enter your <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">Claude API key</a>:</label>
+      <input type="password" id="api-key" placeholder="sk-ant-…" autocomplete="off" spellcheck="false">
+      <div class="model-row">
+        <select id="llm-model" aria-label="Claude model">
+          <option value="claude-haiku-5-5">Haiku 5.5 (fast)</option>
+          <option value="claude-haiku-5-5:high">Haiku 5.5, high effort</option>
+          <option value="claude-sonnet-5-5">Sonnet 5.5 (clever)</option>
+          <option value="claude-sonnet-5-5:medium">Sonnet 5.5, medium effort</option>
+          <option value="claude-sonnet-5-5:low">Sonnet 5.5, low effort</option>
+        </select>
+        <label title="Claude thinks before every move: smarter, but slower and pricier"><input type="checkbox" id="llm-thinking">🧠 Thinking</label>
+      </div>
+      <div id="key-status" aria-live="polite"></div>
+      <small>No key = the classic opponents. The key stays only in this tab's memory and goes directly to Anthropic.</small>
+    </div>
+    <button id="startBtn">Sit down and deal!</button>
+  </div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <h2 id="modalTitle"></h2>
+    <p id="modalText"></p>
+    <table id="modalTable"></table>
+    <button id="modalBtn"></button>
+  </div>
+</div>
+
+<script src="../assets/cards.js"></script>
+<script src="../assets/llm.js"></script>
+<script>
+  // Seats go clockwise, and so do play and passes to the left: 0 you (south) → 1 West → 2 North → 3 East.
+  const SUITS = ["♣", "♦", "♠", "♥"];
+  const RANKS = ["2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A"];
+  const PASS_NAMES = ["left", "right", "across"];
+  const DECK = [];
+  SUITS.forEach(suit => RANKS.forEach((rank, i) => DECK.push({ suit, rank, value: i + 2, id: rank + suit })));
+  // Where q sits as seen from p, by (q - p + 3) % 4
+  const SIDES = ["on your left", "across from you", "on your right"];
+
+  // The lunch-break table; see assets/llm.js for what each part is for. The classic bots use these names too.
+  const CAST = {
+    people: {
+      "Doris": "Doris Kowalski, 62, office manager at Pruitt & Sons Insurance since 1974. Has run the lunchtime Hearts game in the break room for twenty years " +
+        "and keeps the score sheet in pen. Sharp-tongued but motherly to newcomers, and merciless with the Queen of Spades, especially when Gary can get her.",
+      "Gary": "Gary Pruitt, 46, sales manager and the founder's son. Loud and overconfident, talks in sales slogans, always \"going for the moon\" and rarely making it. " +
+        "Takes a bad trick personally for about ten seconds, then blames the shuffle.",
+      "Priya": "Priya Raman, 27, the IT department, busy patching every computer for Y2K. Quiet, counts every card, dry deadpan humour. " +
+        "Enjoys proving Gary wrong with numbers."
+    },
+    ties: "Doris and Gary have bickered over this table for years; Gary is technically the boss, but Doris runs the office. " +
+      "Priya keeps Doris's computer alive and quietly sides with her.",
+    guest: { nick: "Temp", role: "the new temp who started on Monday" },
+    occasion: "a lunch-break card game in an office break room in 1999",
+    whispers: "warn someone that the Queen is coming their way, suggest teaming up against the leader (the one with the fewest points), tease your rival, " +
+      "a quiet tip for the newcomer, say you think someone is shooting the moon",
+    example: (a, b) => ({ to: `"${a}, you always do that" or "Nice duck, ${b}"`, about: `"${a} is being reckless"` }),
+    language: "Speak English."
+  };
+
+  // ?seed=N deals the same game again; ?delay=MS sets how long each bot thinks.
+  const params = new URLSearchParams(location.search);
+  const seedParam = parseInt(params.get("seed"), 10);
+  const delayParam = parseInt(params.get("delay"), 10);
+  const BOT_DELAY = delayParam >= 0 ? delayParam : 650;
+  const TRICK_PAUSE = delayParam >= 0 ? delayParam * 2 : 1100;
+  // How long one card takes to fly; ?delay=0 turns animations off.
+  const ANIM_MS = delayParam >= 0 ? Math.min(420, delayParam) : 420;
+
+  let seed = 0;
+  let random = Math.random;
+
+  let hands = [[], [], [], []];
+  let handPoints = [0, 0, 0, 0];
+  let totals = [0, 0, 0, 0];
+  let scoreRows = [];
+  let handNumber = 0;
+  let phase = "pass";
+  let trick = [];
+  let trickNumber = 0;
+  let turn = 0;
+  let heartsBroken = false;
+  let queenPlayed = false;
+  let queenHolder = -1;
+  let selected = [];
+  let received = [];
+  let trickWinner = -1;
+  let timer = 0;
+  // Clicks are ignored while cards fly; gen tells a finished animation or Claude reply whether a new hand started meanwhile.
+  let animating = false;
+  let gen = 0;
+  let players = []; // by seat, see newPlayers()
+  let voids = []; // by seat: suits the player has shown they lack this hand
+  let playedIds = new Set(); // cards played this hand
+  let events = []; // what happened, for the "Since last" part of the prompts
+  let llm = null; // {key, model, name} while Claude plays the opponents
+  let llmAbort = new AbortController();
+  let passPicks = null; // resolves to the cards seats 1–3 pass this hand
+  let talking = ""; // status line while Claude players react
+  let nextSeed = seedParam > 0 ? seedParam : 0;
+
+  const logEl = document.getElementById("log");
+  const log = LLM.logger(logEl);
+  const setupEl = document.getElementById("setup");
+  const startBtn = document.getElementById("startBtn");
+  const playerNameEl = document.getElementById("player-name");
+  const playerRoleEl = document.getElementById("player-role");
+  const talk = LLM.tableTalk({ log, render, row: document.getElementById("comment-row") });
+
+  function newPlayers(guest) {
+    const names = Object.keys(CAST.people);
+    return [0, 1, 2, 3].map(seat => ({
+      seat,
+      human: seat === 0,
+      name: seat ? names[seat - 1] : "You",
+      nick: guest.nick,
+      role: guest.role,
+      history: [], // the last few prompts and answers of this player's Claude conversation
+      seen: 0, // events already reported to this player
+      passed: null, // {cards, to} this hand
+      got: null, // {cards, from} this hand
+      say: "", // last remark to everyone
+      whisper: null // last private remark
+    }));
+  }
+
+  // How a seat is shown on the page
+  function nameOf(p) {
+    return players[p].name;
+  }
+
+  function mulberry32(s) {
+    return function () {
+      s = (s + 0x6D2B79F5) | 0;
+      let t = Math.imul(s ^ (s >>> 15), 1 | s);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
+  }
 
-    // ?seed=N deals the same game again; ?delay=MS sets how long each bot thinks.
-    const params = new URLSearchParams(location.search);
-    const seedParam = parseInt(params.get("seed"), 10);
-    const delayParam = parseInt(params.get("delay"), 10);
-    const BOT_DELAY = delayParam >= 0 ? delayParam : 650;
-    const TRICK_PAUSE = delayParam >= 0 ? delayParam * 2 : 1100;
-    // How long one card takes to fly; ?delay=0 turns animations off.
-    const ANIM_MS = delayParam >= 0 ? Math.min(420, delayParam) : 420;
+  function points(card) {
+    if (card.suit === "♥") return 1;
+    if (card.id === "Q♠") return 13;
+    return 0;
+  }
 
-    let seed = 0;
-    let random = Math.random;
+  function sortHand(hand) {
+    hand.sort((a, b) => SUITS.indexOf(a.suit) - SUITS.indexOf(b.suit) || a.value - b.value);
+  }
 
-    let hands = [[], [], [], []];
-    let handPoints = [0, 0, 0, 0];
-    let totals = [0, 0, 0, 0];
-    let scoreRows = [];
-    let handNumber = 0;
-    let phase = "pass";
-    let trick = [];
-    let trickNumber = 0;
-    let turn = 0;
-    let heartsBroken = false;
-    let queenPlayed = false;
-    let queenHolder = -1;
-    let selected = [];
-    let received = [];
-    let trickWinner = -1;
-    let timer = 0;
-    // Clicks are ignored while cards fly; gen tells a finished animation or Claude reply whether a new hand started meanwhile.
-    let animating = false;
-    let gen = 0;
-    let players = []; // by seat, see newPlayers()
-    let voids = []; // by seat: suits the player has shown they lack this hand
-    let playedIds = new Set(); // cards played this hand
-    let events = []; // what happened, for the "Since last" part of the prompts
-    let llm = null; // {key, model, name} while Claude plays the opponents
-    let llmAbort = new AbortController();
-    let passPicks = null; // resolves to the cards seats 1–3 pass this hand
-    let talking = ""; // status line while Claude players react
-    let nextSeed = seedParam > 0 ? seedParam : 0;
+  function passTarget(p) {
+    const dir = handNumber % 4;
+    if (dir === 0) return (p + 1) % 4;
+    if (dir === 1) return (p + 3) % 4;
+    return (p + 2) % 4;
+  }
 
-    const logEl = document.getElementById("log");
-    const setupEl = document.getElementById("setup");
-    const startBtn = document.getElementById("startBtn");
-    const apiKeyEl = document.getElementById("api-key");
-    const modelEl = document.getElementById("llm-model");
-    const thinkingEl = document.getElementById("llm-thinking");
-    const keyStatusEl = document.getElementById("key-status");
-    const playerNameEl = document.getElementById("player-name");
-    const playerRoleEl = document.getElementById("player-role");
-    const talk = LLM.tableTalk({ log, render, row: document.getElementById("comment-row") });
+  function newGame(newSeed) {
+    seed = newSeed;
+    random = mulberry32(seed);
+    totals = [0, 0, 0, 0];
+    scoreRows = [];
+    handNumber = 0;
+    document.getElementById("seedText").textContent = seed;
+    talk.enable(true);
+    events.push({ type: "game" });
+    startHand();
+  }
 
-    function newPlayers(guest) {
-      const names = Object.keys(CAST.people);
-      return [0, 1, 2, 3].map(seat => ({
-        seat,
-        human: seat === 0,
-        name: seat ? names[seat - 1] : "You",
-        nick: guest.nick,
-        role: guest.role,
-        history: [], // the last few prompts and answers of this player's Claude conversation
-        seen: 0, // events already reported to this player
-        passed: null, // {cards, to} this hand
-        got: null, // {cards, from} this hand
-        say: "", // last remark to everyone
-        whisper: null // last private remark
-      }));
+  async function startHand() {
+    clearTimeout(timer);
+    const g = ++gen;
+    document.querySelectorAll(".flyer, .fx").forEach(f => f.remove());
+    const deck = DECK.map(c => ({ ...c }));
+    for (let i = deck.length - 1; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1));
+      [deck[i], deck[j]] = [deck[j], deck[i]];
     }
-
-    // How a seat is shown on the page
-    function nameOf(p) {
-      return players[p].name;
-    }
-
-    function mulberry32(s) {
-      return function () {
-        s = (s + 0x6D2B79F5) | 0;
-        let t = Math.imul(s ^ (s >>> 15), 1 | s);
-        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-      };
-    }
-
-    function points(card) {
-      if (card.suit === "♥") return 1;
-      if (card.id === "Q♠") return 13;
-      return 0;
-    }
-
-    function sortHand(hand) {
-      hand.sort((a, b) => SUITS.indexOf(a.suit) - SUITS.indexOf(b.suit) || a.value - b.value);
-    }
-
-    function passTarget(p) {
-      const dir = handNumber % 4;
-      if (dir === 0) return (p + 1) % 4;
-      if (dir === 1) return (p + 3) % 4;
-      return (p + 2) % 4;
-    }
-
-    function newGame(newSeed) {
-      seed = newSeed;
-      random = mulberry32(seed);
-      totals = [0, 0, 0, 0];
-      scoreRows = [];
-      handNumber = 0;
-      document.getElementById("seedText").textContent = seed;
-      talk.enable(true);
-      events.push({ type: "game" });
-      startHand();
-    }
-
-    async function startHand() {
-      clearTimeout(timer);
-      const g = ++gen;
-      document.querySelectorAll(".flyer, .fx").forEach(f => f.remove());
-      const deck = DECK.map(c => ({ ...c }));
-      for (let i = deck.length - 1; i > 0; i--) {
-        const j = Math.floor(random() * (i + 1));
-        [deck[i], deck[j]] = [deck[j], deck[i]];
-      }
-      hands = [0, 1, 2, 3].map(p => deck.slice(p * 13, p * 13 + 13));
-      hands.forEach(sortHand);
-      handPoints = [0, 0, 0, 0];
-      trick = [];
-      trickNumber = 0;
-      heartsBroken = false;
-      queenPlayed = false;
-      queenHolder = -1;
-      selected = [];
-      received = [];
-      trickWinner = -1;
-      voids = [0, 1, 2, 3].map(() => new Set());
-      playedIds = new Set();
-      players.forEach(P => Object.assign(P, { passed: null, got: null, say: "", whisper: null }));
-      events.push({ type: "hand", no: handNumber + 1 });
-      hideModal();
-      phase = "deal";
-      render();
-      animating = true;
-      await dealCards();
-      if (g !== gen) return;
-      animating = false;
-      if (handNumber % 4 === 3) {
-        startPlay();
-      } else {
-        phase = "pass";
-        // The others choose while you do.
-        passPicks = pickPasses();
-        render();
-      }
-    }
-
-    function toggleSelect(card) {
-      const i = selected.indexOf(card);
-      if (i >= 0) selected.splice(i, 1);
-      else if (selected.length < 3) selected.push(card);
-      render();
-    }
-
-    async function doPass() {
-      if (phase !== "pass" || selected.length !== 3 || animating) return;
-      const g = gen;
-      const comment = talk.take(players[0]);
-      if (comment.say || comment.whisper) events.push({ type: "remark", p: 0, ...comment });
-      phase = "passing";
-      if (llm) talking = "Waiting for the others to pick their cards…";
-      render();
-      const picks = await passPicks;
-      if (g !== gen) return;
-      talking = "";
-      picks.forEach(({ reply }, i) => {
-        talk.show(players[i + 1], reply.say, reply.thought, reply.whisper);
-        if (reply.say || reply.whisper) events.push({ type: "remark", p: i + 1, say: reply.say, whisper: reply.whisper });
-      });
-      const outgoing = [selected, ...picks.map(pick => pick.cards)];
-      outgoing.forEach((cards, p) => {
-        players[p].passed = { cards, to: passTarget(p) };
-        players[passTarget(p)].got = { cards, from: p };
-      });
-      const from = outgoing.map((cards, p) => cards.map((c, k) => rel(p === 0 ? southEl(c) : botPassEls(p)[k])));
-      const southBefore = handRects(0);
-      outgoing.forEach((cards, p) => {
-        hands[p] = hands[p].filter(c => !cards.includes(c));
-      });
-      outgoing.forEach((cards, p) => {
-        hands[passTarget(p)].push(...cards);
-      });
-      hands.forEach(sortHand);
-      received = outgoing.find((cards, p) => passTarget(p) === 0);
-      selected = [];
-      phase = "passing";
-      render();
-      slideHand(0, southBefore);
-      const flights = [];
-      outgoing.forEach((cards, p) => {
-        const t = passTarget(p);
-        cards.forEach((c, k) => {
-          const to = t === 0 ? southEl(c) : botPassEls(t)[k];
-          flights.push(fly(c, from[p][k], p === 0, to, t === 0, (p * 0.25 + k * 0.12) * ANIM_MS, ANIM_MS * 1.6));
-        });
-      });
-      animating = true;
-      await Promise.all(flights);
-      if (g !== gen) return;
-      animating = false;
+    hands = [0, 1, 2, 3].map(p => deck.slice(p * 13, p * 13 + 13));
+    hands.forEach(sortHand);
+    handPoints = [0, 0, 0, 0];
+    trick = [];
+    trickNumber = 0;
+    heartsBroken = false;
+    queenPlayed = false;
+    queenHolder = -1;
+    selected = [];
+    received = [];
+    trickWinner = -1;
+    voids = [0, 1, 2, 3].map(() => new Set());
+    playedIds = new Set();
+    players.forEach(P => Object.assign(P, { passed: null, got: null, say: "", whisper: null }));
+    events.push({ type: "hand", no: handNumber + 1 });
+    hideModal();
+    phase = "deal";
+    render();
+    animating = true;
+    await dealCards();
+    if (g !== gen) return;
+    animating = false;
+    if (handNumber % 4 === 3) {
       startPlay();
-    }
-
-    // Before the first card, everyone says something about the hand they now hold.
-    async function startPlay() {
-      const g = gen;
-      turn = hands.findIndex(h => h.some(c => c.id === "2♣"));
-      await reactions([1, 2, 3], openingCause);
-      if (g !== gen) return;
-      phase = "play";
+    } else {
+      phase = "pass";
+      // The others choose while you do.
+      passPicks = pickPasses();
       render();
-      scheduleBot();
     }
+  }
 
-    // The cards player p may play right now.
-    function legalCards(p) {
-      const hand = hands[p];
-      if (trick.length === 0) {
-        if (trickNumber === 0) return hand.filter(c => c.id === "2♣");
-        if (!heartsBroken) {
-          const nonHearts = hand.filter(c => c.suit !== "♥");
-          if (nonHearts.length) return nonHearts;
-        }
-        return hand.slice();
-      }
-      const follow = hand.filter(c => c.suit === trick[0].card.suit);
-      if (follow.length) return follow;
-      if (trickNumber === 0) {
-        const clean = hand.filter(c => points(c) === 0);
-        if (clean.length) return clean;
+  function toggleSelect(card) {
+    const i = selected.indexOf(card);
+    if (i >= 0) selected.splice(i, 1);
+    else if (selected.length < 3) selected.push(card);
+    render();
+  }
+
+  async function doPass() {
+    if (phase !== "pass" || selected.length !== 3 || animating) return;
+    const g = gen;
+    const comment = talk.take(players[0]);
+    if (comment.say || comment.whisper) events.push({ type: "remark", p: 0, ...comment });
+    phase = "passing";
+    if (llm) talking = "Waiting for the others to pick their cards…";
+    render();
+    const picks = await passPicks;
+    if (g !== gen) return;
+    talking = "";
+    picks.forEach(({ reply }, i) => {
+      talk.show(players[i + 1], reply.say, reply.thought, reply.whisper);
+      if (reply.say || reply.whisper) events.push({ type: "remark", p: i + 1, say: reply.say, whisper: reply.whisper });
+    });
+    const outgoing = [selected, ...picks.map(pick => pick.cards)];
+    outgoing.forEach((cards, p) => {
+      players[p].passed = { cards, to: passTarget(p) };
+      players[passTarget(p)].got = { cards, from: p };
+    });
+    const from = outgoing.map((cards, p) => cards.map((c, k) => rel(p === 0 ? southEl(c) : botPassEls(p)[k])));
+    const southBefore = handRects(0);
+    outgoing.forEach((cards, p) => {
+      hands[p] = hands[p].filter(c => !cards.includes(c));
+    });
+    outgoing.forEach((cards, p) => {
+      hands[passTarget(p)].push(...cards);
+    });
+    hands.forEach(sortHand);
+    received = outgoing.find((cards, p) => passTarget(p) === 0);
+    selected = [];
+    phase = "passing";
+    render();
+    slideHand(0, southBefore);
+    const flights = [];
+    outgoing.forEach((cards, p) => {
+      const t = passTarget(p);
+      cards.forEach((c, k) => {
+        const to = t === 0 ? southEl(c) : botPassEls(t)[k];
+        flights.push(fly(c, from[p][k], p === 0, to, t === 0, (p * 0.25 + k * 0.12) * ANIM_MS, ANIM_MS * 1.6));
+      });
+    });
+    animating = true;
+    await Promise.all(flights);
+    if (g !== gen) return;
+    animating = false;
+    startPlay();
+  }
+
+  // Before the first card, everyone says something about the hand they now hold.
+  async function startPlay() {
+    const g = gen;
+    turn = hands.findIndex(h => h.some(c => c.id === "2♣"));
+    await reactions([1, 2, 3], openingCause);
+    if (g !== gen) return;
+    phase = "play";
+    render();
+    scheduleBot();
+  }
+
+  // The cards player p may play right now.
+  function legalCards(p) {
+    const hand = hands[p];
+    if (trick.length === 0) {
+      if (trickNumber === 0) return hand.filter(c => c.id === "2♣");
+      if (!heartsBroken) {
+        const nonHearts = hand.filter(c => c.suit !== "♥");
+        if (nonHearts.length) return nonHearts;
       }
       return hand.slice();
     }
-
-    function winningPlay() {
-      const led = trick[0].card.suit;
-      return trick.filter(t => t.card.suit === led).reduce((a, b) => (b.card.value > a.card.value ? b : a));
+    const follow = hand.filter(c => c.suit === trick[0].card.suit);
+    if (follow.length) return follow;
+    if (trickNumber === 0) {
+      const clean = hand.filter(c => points(c) === 0);
+      if (clean.length) return clean;
     }
+    return hand.slice();
+  }
 
-    // extra is the player's remark with the card: {say, whisper}
-    async function playCard(p, card, extra) {
-      const g = gen;
-      if (trick.length && card.suit !== trick[0].card.suit) voids[p].add(trick[0].card.suit);
-      playedIds.add(card.id);
-      events.push({ type: "play", p, card, ...extra });
-      // Bots play from the middle of their face-down fan.
-      const els = [...document.querySelectorAll(`#hand${p} .card`)];
-      const removed = p === 0 ? els.findIndex(e => e.dataset.card === card.id) : els.length >> 1;
-      const from = rel(els[removed]);
-      const before = handRects(p);
-      hands[p] = hands[p].filter(c => c !== card);
-      trick.push({ player: p, card });
-      // Hearts count as broken once the heart lands, so the badge lights with the crack.
-      const breaks = card.suit === "♥" && !heartsBroken;
-      if (card.id === "Q♠") queenPlayed = true;
-      if (p === 0) received = [];
-      const full = trick.length === 4;
-      if (full) phase = "collect";
-      else turn = (p + 1) % 4;
-      render();
-      slideHand(p, before, removed);
-      animating = true;
-      await fly(card, from, p === 0, document.querySelector(`#slot${p} .card`), true, 0, ANIM_MS);
-      if (g !== gen) return;
-      animating = false;
-      if (breaks) {
-        heartsBroken = true;
-        heartsBrokenFx(p);
-      }
-      if (full) {
-        trickWinner = winningPlay().player;
-        render();
-        timer = setTimeout(collectTrick, TRICK_PAUSE);
-        return;
-      }
-      scheduleBot();
+  function winningPlay() {
+    const led = trick[0].card.suit;
+    return trick.filter(t => t.card.suit === led).reduce((a, b) => (b.card.value > a.card.value ? b : a));
+  }
+
+  // extra is the player's remark with the card: {say, whisper}
+  async function playCard(p, card, extra) {
+    const g = gen;
+    if (trick.length && card.suit !== trick[0].card.suit) voids[p].add(trick[0].card.suit);
+    playedIds.add(card.id);
+    events.push({ type: "play", p, card, ...extra });
+    // Bots play from the middle of their face-down fan.
+    const els = [...document.querySelectorAll(`#hand${p} .card`)];
+    const removed = p === 0 ? els.findIndex(e => e.dataset.card === card.id) : els.length >> 1;
+    const from = rel(els[removed]);
+    const before = handRects(p);
+    hands[p] = hands[p].filter(c => c !== card);
+    trick.push({ player: p, card });
+    // Hearts count as broken once the heart lands, so the badge lights with the crack.
+    const breaks = card.suit === "♥" && !heartsBroken;
+    if (card.id === "Q♠") queenPlayed = true;
+    if (p === 0) received = [];
+    const full = trick.length === 4;
+    if (full) phase = "collect";
+    else turn = (p + 1) % 4;
+    render();
+    slideHand(p, before, removed);
+    animating = true;
+    await fly(card, from, p === 0, document.querySelector(`#slot${p} .card`), true, 0, ANIM_MS);
+    if (g !== gen) return;
+    animating = false;
+    if (breaks) {
+      heartsBroken = true;
+      heartsBrokenFx(p);
     }
-
-    async function collectTrick() {
-      const g = gen;
-      animating = true;
-      await sweepTrick();
-      if (g !== gen) return;
-      animating = false;
-      const winner = trickWinner;
-      const pts = trick.reduce((sum, t) => sum + points(t.card), 0);
-      handPoints[winner] += pts;
-      const queen = trick.find(t => t.card.id === "Q♠");
-      if (queen) queenHolder = winner;
-      events.push({ type: "trick", no: trickNumber + 1, p: winner, pts });
-      if (queen) log(`👸 ${winner === 0 ? "You take" : nameOf(winner) + " takes"} the Q♠! (+${pts})`);
-      else if (pts) log(`${winner === 0 ? "You take" : nameOf(winner) + " takes"} trick ${trickNumber + 1} (+${pts})`);
-      turn = winner;
-      trick = [];
-      trickWinner = -1;
-      trickNumber++;
-      // The last trick's points come up in everyone's comment on the hand.
-      if (trickNumber === 13) {
-        endHand();
-        if (queen) queenTakenFx(queenHolder);
-        return;
-      }
+    if (full) {
+      trickWinner = winningPlay().player;
       render();
+      timer = setTimeout(collectTrick, TRICK_PAUSE);
+      return;
+    }
+    scheduleBot();
+  }
+
+  async function collectTrick() {
+    const g = gen;
+    animating = true;
+    await sweepTrick();
+    if (g !== gen) return;
+    animating = false;
+    const winner = trickWinner;
+    const pts = trick.reduce((sum, t) => sum + points(t.card), 0);
+    handPoints[winner] += pts;
+    const queen = trick.find(t => t.card.id === "Q♠");
+    if (queen) queenHolder = winner;
+    events.push({ type: "trick", no: trickNumber + 1, p: winner, pts });
+    if (queen) log(`👸 ${winner === 0 ? "You take" : nameOf(winner) + " takes"} the Q♠! (+${pts})`);
+    else if (pts) log(`${winner === 0 ? "You take" : nameOf(winner) + " takes"} trick ${trickNumber + 1} (+${pts})`);
+    turn = winner;
+    trick = [];
+    trickWinner = -1;
+    trickNumber++;
+    // The last trick's points come up in everyone's comment on the hand.
+    if (trickNumber === 13) {
+      endHand();
       if (queen) queenTakenFx(queenHolder);
-      // Everyone has something to say about the queen; other points only the taker comments on.
-      if (queen) await reactions([1, 2, 3], q => queenCause(q, winner, queen.player, pts));
-      else if (pts) await reactions([winner], q => `You took trick ${trickNumber} with ${pts} heart${pts > 1 ? "s" : ""}: +${pts} penalty, ${handPoints[q]} this hand.`);
-      if (g !== gen) return;
-      phase = "play";
-      render();
-      scheduleBot();
+      return;
+    }
+    render();
+    if (queen) queenTakenFx(queenHolder);
+    // Everyone has something to say about the queen; other points only the taker comments on.
+    if (queen) await reactions([1, 2, 3], q => queenCause(q, winner, queen.player, pts));
+    else if (pts) await reactions([winner], q => `You took trick ${trickNumber} with ${pts} heart${pts > 1 ? "s" : ""}: +${pts} penalty, ${handPoints[q]} this hand.`);
+    if (g !== gen) return;
+    phase = "play";
+    render();
+    scheduleBot();
+  }
+
+  function scheduleBot() {
+    if (phase !== "play" || turn === 0) return;
+    // A forced card needs no question to Claude.
+    if (llm && legalCards(turn).length > 1) claudePlay(turn);
+    else timer = setTimeout(() => playCard(turn, botPlay(turn)), BOT_DELAY);
+  }
+
+  async function endHand() {
+    const moon = handPoints.indexOf(26);
+    const scored = moon >= 0 ? handPoints.map((_, p) => (p === moon ? 0 : 26)) : handPoints.slice();
+    totals = totals.map((t, p) => t + scored[p]);
+    scoreRows.push(scored);
+    handNumber++;
+    const over = Math.max(...totals) >= 100;
+    phase = over ? "gameover" : "handover";
+    render();
+    const names = players.map(P => P.name);
+    let text = moon < 0 ? "" : moon === 0 ? "You shot the moon! Everyone else takes 26." : `${names[moon]} shot the moon! Everyone else takes 26.`;
+    if (text) log("🌙 " + text);
+    const g = gen;
+    await reactions([1, 2, 3], q => endCause(q, scored, moon, over));
+    if (g !== gen) return;
+
+    let rows = "<tr><th></th><th>This hand</th><th>Total</th></tr>";
+    names.forEach((name, p) => { rows += `<tr><td>${esc(name)}</td><td>${scored[p]}</td><td>${totals[p]}</td></tr>`; });
+    if (over) {
+      const best = Math.min(...totals);
+      const winners = names.filter((_, p) => totals[p] === best);
+      const youWon = totals[0] === best;
+      talk.enable(false);
+      showModal(youWon ? "You win!" : "Game over", `${text} ${winners.join(" and ")} ${winners.length > 1 ? "share the win" : winners[0] === "You" ? "win" : "wins"} with ${best} points.`, rows, "Play Again", () => newGame(randomSeed()));
+    } else {
+      showModal(`Hand ${handNumber} done`, text, rows, "Deal Next Hand", startHand);
+    }
+  }
+
+  // ---- Bots ----
+
+  function maxBy(cards, f) {
+    return cards.reduce((a, b) => (f(b) > f(a) ? b : a));
+  }
+
+  function minBy(cards, f) {
+    return cards.reduce((a, b) => (f(b) < f(a) ? b : a));
+  }
+
+  function botPass(p) {
+    const hand = hands[p];
+    const spades = hand.filter(c => c.suit === "♠").length;
+    const danger = c => {
+      if (c.id === "Q♠") return 100;
+      if (c.suit === "♠" && c.value > 12) return spades < 4 ? 90 : 0;
+      if (c.suit === "♥") return 20 + c.value;
+      return c.value;
+    };
+    return hand.slice().sort((a, b) => danger(b) - danger(a)).slice(0, 3);
+  }
+
+  function botPlay(p) {
+    const legal = legalCards(p);
+    if (legal.length === 1) return legal[0];
+    const queen = legal.find(c => c.id === "Q♠");
+
+    if (trick.length === 0) {
+      // Lead low, keep hearts back, and don't lead the A♠/K♠ while the Q♠ is out.
+      return minBy(legal, c => c.value + (c.suit === "♥" ? 6 : 0) + (c.suit === "♠" && c.value > 12 && !queenPlayed ? 20 : 0));
     }
 
-    function scheduleBot() {
-      if (phase !== "play" || turn === 0) return;
-      // A forced card needs no question to Claude.
-      if (llm && legalCards(turn).length > 1) claudePlay(turn);
-      else timer = setTimeout(() => playCard(turn, botPlay(turn)), BOT_DELAY);
+    const led = trick[0].card.suit;
+    const best = winningPlay().card;
+    if (legal[0].suit === led) {
+      if (queen && best.value > 12) return queen;
+      const under = legal.filter(c => c.value < best.value);
+      if (under.length) return maxBy(under, c => c.value);
+      const safe = legal.filter(c => c !== queen);
+      if (trick.length === 3) return maxBy(safe, c => c.value);
+      return minBy(safe, c => c.value);
     }
 
-    async function endHand() {
-      const moon = handPoints.indexOf(26);
-      const scored = moon >= 0 ? handPoints.map((_, p) => (p === moon ? 0 : 26)) : handPoints.slice();
-      totals = totals.map((t, p) => t + scored[p]);
-      scoreRows.push(scored);
-      handNumber++;
-      const over = Math.max(...totals) >= 100;
-      phase = over ? "gameover" : "handover";
-      render();
-      const names = players.map(P => P.name);
-      let text = moon < 0 ? "" : moon === 0 ? "You shot the moon! Everyone else takes 26." : `${names[moon]} shot the moon! Everyone else takes 26.`;
-      if (text) log("🌙 " + text);
-      const g = gen;
-      await reactions([1, 2, 3], q => endCause(q, scored, moon, over));
-      if (g !== gen) return;
+    // Void in the led suit: dump the worst card.
+    if (queen) return queen;
+    const bigSpades = legal.filter(c => c.suit === "♠" && c.value > 12);
+    if (bigSpades.length && !queenPlayed) return maxBy(bigSpades, c => c.value);
+    const hearts = legal.filter(c => c.suit === "♥");
+    if (hearts.length) return maxBy(hearts, c => c.value);
+    return maxBy(legal, c => c.value);
+  }
 
-      let rows = "<tr><th></th><th>This hand</th><th>Total</th></tr>";
-      names.forEach((name, p) => { rows += `<tr><td>${esc(name)}</td><td>${scored[p]}</td><td>${totals[p]}</td></tr>`; });
-      if (over) {
-        const best = Math.min(...totals);
-        const winners = names.filter((_, p) => totals[p] === best);
-        const youWon = totals[0] === best;
-        talk.enable(false);
-        showModal(youWon ? "You win!" : "Game over", `${text} ${winners.join(" and ")} ${winners.length > 1 ? "share the win" : winners[0] === "You" ? "win" : "wins"} with ${best} points.`, rows, "Play Again", () => newGame(randomSeed()));
-      } else {
-        showModal(`Hand ${handNumber} done`, text, rows, "Deal Next Hand", startHand);
-      }
+  // ---- Claude players ----
+  // Prompts write cards as rank + suit letter (Qs, 10h) and hands grouped by suit (s:2 Q A), which costs few tokens.
+
+  const SUIT_CODES = { "♣": "c", "♦": "d", "♠": "s", "♥": "h" };
+
+  function code(card) {
+    return card.rank + SUIT_CODES[card.suit];
+  }
+
+  function codes(cards) {
+    return cards.map(code).join(" ");
+  }
+
+  function handText(cards) {
+    return SUITS.map(s => cards.filter(c => c.suit === s)).filter(cs => cs.length)
+      .map(cs => SUIT_CODES[cs[0].suit] + ":" + cs.map(c => c.rank).join(" ")).join(" ") || "-";
+  }
+
+  // The card ids in a reply such as "Qs, 10h and A♥", in order
+  function cardsIn(text) {
+    const suits = { c: "♣", d: "♦", s: "♠", h: "♥", "♣": "♣", "♦": "♦", "♠": "♠", "♥": "♥" };
+    return [...(text || "").matchAll(/\b(10|[2-9JQKA])\s*([cdsh♣♦♠♥])/gi)].map(m => m[1].toUpperCase() + suits[m[2].toLowerCase()]);
+  }
+
+  // q as seen from viewer: "you" or their name
+  function who(viewer, q) {
+    return q === viewer ? "you" : LLM.nameFor(players[q]);
+  }
+
+  function cap(text) {
+    return text[0].toUpperCase() + text.slice(1);
+  }
+
+  // The seats from p's own one in playing order
+  function around(p) {
+    return [0, 1, 2, 3].map(i => (p + i) % 4);
+  }
+
+  function passText(p) {
+    const dir = handNumber % 4;
+    return dir === 3 ? "keep" : PASS_NAMES[dir] + " to " + who(p, passTarget(p));
+  }
+
+  function systemPrompt(p) {
+    const P = players[p];
+    const order = around(p).map(q => who(p, q));
+    return [
+      "You are " + P.name + ", playing Hearts in the office break room at lunch.",
+      ...LLM.introPrompt(CAST, P, players.filter(Q => Q !== P), Q => SIDES[(Q.seat - p + 3) % 4]),
+      "Play goes clockwise: " + order.join(" → ") + " → you. Passing left means to " + order[1] + ", right to " + order[3] + ", across to " + order[2] + ".",
+      "",
+      "Rules (the game enforces them; you only choose among the options you are given):",
+      "- 52 cards, 13 each. Cards are rank + suit: 2–10 J Q K A of c (clubs), d (diamonds), s (spades), h (hearts); Qs = Queen of spades. " +
+        "Hands are grouped by suit: \"s:2 Q A\" = 2s Qs As.",
+      "- Before each hand everyone passes 3 cards: left, right, across, then a hand without passing, and around again.",
+      "- The 2c leads the first trick. Follow the led suit if you can, otherwise play any card. The highest card of the led suit takes the trick and leads the next one.",
+      "- No hearts or Qs on the first trick unless you have nothing else. Hearts can't be led until a heart has been played, unless you hold only hearts.",
+      "- Points are penalties: every heart you take costs 1 point, the Qs 13. Taking all 26 points shoots the moon: you get 0 and everyone else 26.",
+      "- The game ends after the hand in which someone reaches 100 points. The lowest total wins: whoever has the FEWEST points is ahead, " +
+        "whoever has the most is losing. To beat the leader, get points onto them, not onto the players behind.",
+      "- Points stay with whoever takes the trick. Playing the Qs (or hearts) onto a trick someone else takes is dumping them on that player: " +
+        "good for you, bad for them. Taking the Qs yourself is the worst thing that can happen to you in a hand.",
+      "- Someone who collects most of the hearts and the Qs in one hand may be shooting the moon; taking one heart yourself stops them.",
+      "",
+      "You get three kinds of messages. They contain:",
+      `Since last: what happened since your last message, in order: "${order[1]} 4c" = ${order[1]} played the 4c, "→ ${order[3]} took trick 3 (+2)", quoted remarks. ` +
+        "\"(to you privately: ...)\" is something only you heard.",
+      "Points: this hand/total for everyone, and who is ahead and behind. Out: the cards the others still hold between them. Voids: suits a player has shown they no longer have.",
+      "",
+      "1. \"Pass 3 ...\": choose the three cards to pass. Reply with these lines:",
+      "T: your strategic thought (nobody hears it), max 15 words",
+      "M: the three cards, e.g. M: Qs Ah 9h",
+      "C: what you say to the table, or - to say nothing",
+      "",
+      "2. \"Your turn\": Trick shows the cards played so far. Options are the cards you may play, with notes and the trick's points with that card: " +
+        `"ducks: ${order[3]}'s Ks takes it, +13 to ${order[3]}" = loses, and nobody can beat ${order[3]}'s card any more, so they get those points; ` +
+        `"ducks: ${order[3]}'s 9s is highest so far" = loses to ${order[3]}'s card for now, but a higher one may still come; ` +
+        "\"highest so far\" = winning for now but others still play; \"takes it\" = you play last and take the trick.",
+      "Reply with T, M (option number) and C lines.",
+      "",
+      "3. \"React: ...\" tells you what just happened. Reply with:",
+      "C: what you say to the table, or - to say nothing",
+      "",
+      ...LLM.talkPrompt(CAST, P, players.filter(Q => Q !== P))
+    ].join("\n");
+  }
+
+  function formatEvent(viewer, e) {
+    const own = e.p === viewer;
+    const name = e.p === undefined ? "" : cap(who(viewer, e.p));
+    const quote = LLM.heard(e, players[viewer], own);
+    if (e.type === "remark") return own || !quote ? "" : name + ":" + quote;
+    if (e.type === "game") return "A new game starts";
+    if (e.type === "hand") return "Hand " + e.no + " dealt";
+    if (e.type === "play") return name + " " + code(e.card) + quote;
+    return "→ " + name + " took trick " + e.no + (e.pts ? ` (+${e.pts})` : "");
+  }
+
+  function sinceLast(p) {
+    return events.slice(players[p].seen).map(e => formatEvent(p, e)).filter(Boolean).join("; ") || "-";
+  }
+
+  // ". Ahead (fewest): Priya. Behind (most): Gary", by vals[q] from p's view; "" while everyone is level.
+  function standing(p, vals) {
+    const text = LLM.standing(around(p), q => vals[q], q => cap(who(p, q)), true);
+    return text ? ". " + text : "";
+  }
+
+  function pointsLine(p) {
+    return "Points (this hand/total, fewer is better): " + around(p).map(q => who(p, q) + " " + handPoints[q] + "/" + totals[q]).join(", ") +
+      standing(p, totals.map((t, q) => t + handPoints[q]));
+  }
+
+  // Since last, Points, what p knows about the others' cards, and p's hand
+  function situation(p) {
+    const mine = new Set(hands[p].map(c => c.id));
+    const out = DECK.filter(c => !mine.has(c.id) && !playedIds.has(c.id));
+    const known = [];
+    const passed = players[p].passed;
+    const still = passed ? passed.cards.filter(c => !playedIds.has(c.id)) : [];
+    if (still.length) known.push(`${who(p, passed.to)} has your passed ${codes(still)}`);
+    const shown = around(p).slice(1).filter(q => voids[q].size).map(q => who(p, q) + " " + [...voids[q]].map(s => SUIT_CODES[s]).join(""));
+    if (shown.length) known.push("Voids: " + shown.join(", "));
+    return "Since last: " + sinceLast(p) + "\n" + talk.privateTalks(players[p]) + pointsLine(p) + "\n" +
+      "Hearts " + (heartsBroken ? "broken" : "not broken") + (queenHolder >= 0 ? `; ${who(p, queenHolder)} took the Qs` : "") +
+      (known.length ? "; " + known.join("; ") : "") + "\n" +
+      "Out: " + handText(out) + "\n" +
+      "Your hand: " + handText(hands[p]);
+  }
+
+  function passPrompt(p) {
+    return `Pass 3 ${passText(p)} (hand ${handNumber + 1})\n` + situation(p);
+  }
+
+  // What playing card means for the trick, from p's view: who takes it and its points with this card.
+  // Whether the winning card can still be beaten uses only what p knows: higher cards of its suit p hasn't seen.
+  function playNote(p, card) {
+    if (!trick.length) return "";
+    const pts = trick.reduce((sum, t) => sum + points(t.card), 0) + points(card);
+    const plus = pts ? ` (+${pts})` : "";
+    const last = trick.length === 3;
+    const best = winningPlay();
+    if (card.suit === best.card.suit && card.value > best.card.value) return (last ? "takes it" : "highest so far") + plus;
+    const beatable = !last && DECK.some(c => c.suit === best.card.suit && c.value > best.card.value &&
+      !playedIds.has(c.id) && !hands[p].some(h => h.id === c.id));
+    const name = who(p, best.player);
+    return `ducks: ${cap(name)}'s ${code(best.card)} ` + (beatable ? "is highest so far" + plus : "takes it" + (pts ? `, +${pts} to ${name}` : ""));
+  }
+
+  function turnPrompt(p, legal) {
+    const now = trick.length ? trick.map(t => who(p, t.player) + " " + code(t.card)).join(", ") : "you lead";
+    return `Your turn, trick ${trickNumber + 1}/13\n` + situation(p) + "\n" +
+      "Trick: " + now + "\n" +
+      "Options: " + legal.map((c, i) => `${i + 1}) ${code(c)}` + (playNote(p, c) ? " " + playNote(p, c) : "")).join(", ");
+  }
+
+  function openingCause(q) {
+    const P = players[q];
+    const pass = P.passed ? `You passed ${codes(P.passed.cards)} to ${who(q, P.passed.to)} and got ${codes(P.got.cards)} from ${who(q, P.got.from)}.`
+      : "No passing this hand.";
+    return `Hand ${handNumber + 1} begins. ${pass} ${cap(who(q, turn))} lead${turn === q ? "" : "s"} the 2c. ` +
+      `Your hand: ${handText(hands[q])}. Say something to the table before the first card.`;
+  }
+
+  // Who took the Qs and whether someone dumped her on them, and what that means for q
+  function queenCause(q, winner, from, pts) {
+    const how = from === winner ? `${cap(who(q, from))} played her and took the trick with her`
+      : `${cap(who(q, from))} dumped her on ${who(q, winner)}`;
+    const taken = `${pts} penalty points (${handPoints[winner]} this hand)`;
+    const effect = winner === q ? `You take ${taken}.`
+      : `${cap(who(q, winner))} takes ${taken}. ` + (from === q ? "You got rid of her." : "Good for you: you didn't take her.");
+    return `The Qs (trick ${trickNumber})! ${how}. ${effect}`;
+  }
+
+  function endCause(q, scored, moon, over) {
+    const list = vals => around(q).map(r => who(q, r) + " " + vals[r]).join(", ");
+    let text = `Hand ${handNumber} is over.` + (moon >= 0 ? ` ${cap(who(q, moon))} shot the moon!` : "") +
+      ` Scored this hand: ${list(scored)}. Totals (fewer is better): ${list(totals)}${standing(q, totals)}.`;
+    if (over) {
+      const best = Math.min(...totals);
+      const winners = around(q).filter(r => totals[r] === best).map(r => who(q, r));
+      text += ` Someone reached 100: the game is over. ${cap(winners.join(" and "))} won with ${best}. Say something to close the game.`;
+    } else {
+      text += ` Next hand: ${handNumber % 4 === 3 ? "no passing" : "pass " + PASS_NAMES[handNumber % 4]}.`;
     }
-
-    // ---- Bots ----
-
-    function maxBy(cards, f) {
-      return cards.reduce((a, b) => (f(b) > f(a) ? b : a));
-    }
-
-    function minBy(cards, f) {
-      return cards.reduce((a, b) => (f(b) < f(a) ? b : a));
-    }
-
-    function botPass(p) {
-      const hand = hands[p];
-      const spades = hand.filter(c => c.suit === "♠").length;
-      const danger = c => {
-        if (c.id === "Q♠") return 100;
-        if (c.suit === "♠" && c.value > 12) return spades < 4 ? 90 : 0;
-        if (c.suit === "♥") return 20 + c.value;
-        return c.value;
-      };
-      return hand.slice().sort((a, b) => danger(b) - danger(a)).slice(0, 3);
-    }
-
-    function botPlay(p) {
-      const legal = legalCards(p);
-      if (legal.length === 1) return legal[0];
-      const queen = legal.find(c => c.id === "Q♠");
-
-      if (trick.length === 0) {
-        // Lead low, keep hearts back, and don't lead the A♠/K♠ while the Q♠ is out.
-        return minBy(legal, c => c.value + (c.suit === "♥" ? 6 : 0) + (c.suit === "♠" && c.value > 12 && !queenPlayed ? 20 : 0));
-      }
-
-      const led = trick[0].card.suit;
-      const best = winningPlay().card;
-      if (legal[0].suit === led) {
-        if (queen && best.value > 12) return queen;
-        const under = legal.filter(c => c.value < best.value);
-        if (under.length) return maxBy(under, c => c.value);
-        const safe = legal.filter(c => c !== queen);
-        if (trick.length === 3) return maxBy(safe, c => c.value);
-        return minBy(safe, c => c.value);
-      }
-
-      // Void in the led suit: dump the worst card.
-      if (queen) return queen;
-      const bigSpades = legal.filter(c => c.suit === "♠" && c.value > 12);
-      if (bigSpades.length && !queenPlayed) return maxBy(bigSpades, c => c.value);
-      const hearts = legal.filter(c => c.suit === "♥");
-      if (hearts.length) return maxBy(hearts, c => c.value);
-      return maxBy(legal, c => c.value);
-    }
-
-    // ---- Claude players ----
-    // Prompts write cards as rank + suit letter (Qs, 10h) and hands grouped by suit (s:2 Q A), which costs few tokens.
-
-    const SUIT_CODES = { "♣": "c", "♦": "d", "♠": "s", "♥": "h" };
-
-    function code(card) {
-      return card.rank + SUIT_CODES[card.suit];
-    }
-
-    function codes(cards) {
-      return cards.map(code).join(" ");
-    }
-
-    function handText(cards) {
-      return SUITS.map(s => cards.filter(c => c.suit === s)).filter(cs => cs.length)
-        .map(cs => SUIT_CODES[cs[0].suit] + ":" + cs.map(c => c.rank).join(" ")).join(" ") || "-";
-    }
-
-    // The card ids in a reply such as "Qs, 10h and A♥", in order
-    function cardsIn(text) {
-      const suits = { c: "♣", d: "♦", s: "♠", h: "♥", "♣": "♣", "♦": "♦", "♠": "♠", "♥": "♥" };
-      return [...(text || "").matchAll(/\b(10|[2-9JQKA])\s*([cdsh♣♦♠♥])/gi)].map(m => m[1].toUpperCase() + suits[m[2].toLowerCase()]);
-    }
-
-    // q as seen from viewer: "you" or their name
-    function who(viewer, q) {
-      return q === viewer ? "you" : LLM.nameFor(players[q]);
-    }
-
-    function cap(text) {
-      return text[0].toUpperCase() + text.slice(1);
-    }
-
-    // The seats from p's own one in playing order
-    function around(p) {
-      return [0, 1, 2, 3].map(i => (p + i) % 4);
-    }
-
-    function passText(p) {
-      const dir = handNumber % 4;
-      return dir === 3 ? "keep" : PASS_NAMES[dir] + " to " + who(p, passTarget(p));
-    }
-
-    function systemPrompt(p) {
-      const P = players[p];
-      const order = around(p).map(q => who(p, q));
-      return [
-        "You are " + P.name + ", playing Hearts in the office break room at lunch.",
-        ...LLM.introPrompt(CAST, P, players.filter(Q => Q !== P), Q => SIDES[(Q.seat - p + 3) % 4]),
-        "Play goes clockwise: " + order.join(" → ") + " → you. Passing left means to " + order[1] + ", right to " + order[3] + ", across to " + order[2] + ".",
-        "",
-        "Rules (the game enforces them; you only choose among the options you are given):",
-        "- 52 cards, 13 each. Cards are rank + suit: 2–10 J Q K A of c (clubs), d (diamonds), s (spades), h (hearts); Qs = Queen of spades. " +
-          "Hands are grouped by suit: \"s:2 Q A\" = 2s Qs As.",
-        "- Before each hand everyone passes 3 cards: left, right, across, then a hand without passing, and around again.",
-        "- The 2c leads the first trick. Follow the led suit if you can, otherwise play any card. The highest card of the led suit takes the trick and leads the next one.",
-        "- No hearts or Qs on the first trick unless you have nothing else. Hearts can't be led until a heart has been played, unless you hold only hearts.",
-        "- Points are penalties: every heart you take costs 1 point, the Qs 13. Taking all 26 points shoots the moon: you get 0 and everyone else 26.",
-        "- The game ends after the hand in which someone reaches 100 points. The lowest total wins: whoever has the FEWEST points is ahead, " +
-          "whoever has the most is losing. To beat the leader, get points onto them, not onto the players behind.",
-        "- Points stay with whoever takes the trick. Playing the Qs (or hearts) onto a trick someone else takes is dumping them on that player: " +
-          "good for you, bad for them. Taking the Qs yourself is the worst thing that can happen to you in a hand.",
-        "- Someone who collects most of the hearts and the Qs in one hand may be shooting the moon; taking one heart yourself stops them.",
-        "",
-        "You get three kinds of messages. They contain:",
-        `Since last: what happened since your last message, in order: "${order[1]} 4c" = ${order[1]} played the 4c, "→ ${order[3]} took trick 3 (+2)", quoted remarks. ` +
-          "\"(to you privately: ...)\" is something only you heard.",
-        "Points: this hand/total for everyone, and who is ahead and behind. Out: the cards the others still hold between them. Voids: suits a player has shown they no longer have.",
-        "",
-        "1. \"Pass 3 ...\": choose the three cards to pass. Reply with these lines:",
-        "T: your strategic thought (nobody hears it), max 15 words",
-        "M: the three cards, e.g. M: Qs Ah 9h",
-        "C: what you say to the table, or - to say nothing",
-        "",
-        "2. \"Your turn\": Trick shows the cards played so far. Options are the cards you may play, with notes and the trick's points with that card: " +
-          `"ducks: ${order[3]}'s Ks takes it, +13 to ${order[3]}" = loses, and nobody can beat ${order[3]}'s card any more, so they get those points; ` +
-          `"ducks: ${order[3]}'s 9s is highest so far" = loses to ${order[3]}'s card for now, but a higher one may still come; ` +
-          "\"highest so far\" = winning for now but others still play; \"takes it\" = you play last and take the trick.",
-        "Reply with T, M (option number) and C lines.",
-        "",
-        "3. \"React: ...\" tells you what just happened. Reply with:",
-        "C: what you say to the table, or - to say nothing",
-        "",
-        ...LLM.talkPrompt(CAST, P, players.filter(Q => Q !== P))
-      ].join("\n");
-    }
-
-    function formatEvent(viewer, e) {
-      const own = e.p === viewer;
-      const name = e.p === undefined ? "" : cap(who(viewer, e.p));
-      const quote = LLM.heard(e, players[viewer], own);
-      if (e.type === "remark") return own || !quote ? "" : name + ":" + quote;
-      if (e.type === "game") return "A new game starts";
-      if (e.type === "hand") return "Hand " + e.no + " dealt";
-      if (e.type === "play") return name + " " + code(e.card) + quote;
-      return "→ " + name + " took trick " + e.no + (e.pts ? ` (+${e.pts})` : "");
-    }
-
-    function sinceLast(p) {
-      return events.slice(players[p].seen).map(e => formatEvent(p, e)).filter(Boolean).join("; ") || "-";
-    }
-
-    // ". Ahead (fewest): Priya. Behind (most): Gary", by vals[q] from p's view; "" while everyone is level.
-    function standing(p, vals) {
-      const text = LLM.standing(around(p), q => vals[q], q => cap(who(p, q)), true);
-      return text ? ". " + text : "";
-    }
-
-    function pointsLine(p) {
-      return "Points (this hand/total, fewer is better): " + around(p).map(q => who(p, q) + " " + handPoints[q] + "/" + totals[q]).join(", ") +
-        standing(p, totals.map((t, q) => t + handPoints[q]));
-    }
-
-    // Since last, Points, what p knows about the others' cards, and p's hand
-    function situation(p) {
-      const mine = new Set(hands[p].map(c => c.id));
-      const out = DECK.filter(c => !mine.has(c.id) && !playedIds.has(c.id));
-      const known = [];
-      const passed = players[p].passed;
-      const still = passed ? passed.cards.filter(c => !playedIds.has(c.id)) : [];
-      if (still.length) known.push(`${who(p, passed.to)} has your passed ${codes(still)}`);
-      const shown = around(p).slice(1).filter(q => voids[q].size).map(q => who(p, q) + " " + [...voids[q]].map(s => SUIT_CODES[s]).join(""));
-      if (shown.length) known.push("Voids: " + shown.join(", "));
-      return "Since last: " + sinceLast(p) + "\n" + talk.privateTalks(players[p]) + pointsLine(p) + "\n" +
-        "Hearts " + (heartsBroken ? "broken" : "not broken") + (queenHolder >= 0 ? `; ${who(p, queenHolder)} took the Qs` : "") +
-        (known.length ? "; " + known.join("; ") : "") + "\n" +
-        "Out: " + handText(out) + "\n" +
-        "Your hand: " + handText(hands[p]);
-    }
-
-    function passPrompt(p) {
-      return `Pass 3 ${passText(p)} (hand ${handNumber + 1})\n` + situation(p);
-    }
-
-    // What playing card means for the trick, from p's view: who takes it and its points with this card.
-    // Whether the winning card can still be beaten uses only what p knows: higher cards of its suit p hasn't seen.
-    function playNote(p, card) {
-      if (!trick.length) return "";
-      const pts = trick.reduce((sum, t) => sum + points(t.card), 0) + points(card);
-      const plus = pts ? ` (+${pts})` : "";
-      const last = trick.length === 3;
-      const best = winningPlay();
-      if (card.suit === best.card.suit && card.value > best.card.value) return (last ? "takes it" : "highest so far") + plus;
-      const beatable = !last && DECK.some(c => c.suit === best.card.suit && c.value > best.card.value &&
-        !playedIds.has(c.id) && !hands[p].some(h => h.id === c.id));
-      const name = who(p, best.player);
-      return `ducks: ${cap(name)}'s ${code(best.card)} ` + (beatable ? "is highest so far" + plus : "takes it" + (pts ? `, +${pts} to ${name}` : ""));
-    }
-
-    function turnPrompt(p, legal) {
-      const now = trick.length ? trick.map(t => who(p, t.player) + " " + code(t.card)).join(", ") : "you lead";
-      return `Your turn, trick ${trickNumber + 1}/13\n` + situation(p) + "\n" +
-        "Trick: " + now + "\n" +
-        "Options: " + legal.map((c, i) => `${i + 1}) ${code(c)}` + (playNote(p, c) ? " " + playNote(p, c) : "")).join(", ");
-    }
-
-    function openingCause(q) {
-      const P = players[q];
-      const pass = P.passed ? `You passed ${codes(P.passed.cards)} to ${who(q, P.passed.to)} and got ${codes(P.got.cards)} from ${who(q, P.got.from)}.`
-        : "No passing this hand.";
-      return `Hand ${handNumber + 1} begins. ${pass} ${cap(who(q, turn))} lead${turn === q ? "" : "s"} the 2c. ` +
-        `Your hand: ${handText(hands[q])}. Say something to the table before the first card.`;
-    }
-
-    // Who took the Qs and whether someone dumped her on them, and what that means for q
-    function queenCause(q, winner, from, pts) {
-      const how = from === winner ? `${cap(who(q, from))} played her and took the trick with her`
-        : `${cap(who(q, from))} dumped her on ${who(q, winner)}`;
-      const taken = `${pts} penalty points (${handPoints[winner]} this hand)`;
-      const effect = winner === q ? `You take ${taken}.`
-        : `${cap(who(q, winner))} takes ${taken}. ` + (from === q ? "You got rid of her." : "Good for you: you didn't take her.");
-      return `The Qs (trick ${trickNumber})! ${how}. ${effect}`;
-    }
-
-    function endCause(q, scored, moon, over) {
-      const list = vals => around(q).map(r => who(q, r) + " " + vals[r]).join(", ");
-      let text = `Hand ${handNumber} is over.` + (moon >= 0 ? ` ${cap(who(q, moon))} shot the moon!` : "") +
-        ` Scored this hand: ${list(scored)}. Totals (fewer is better): ${list(totals)}${standing(q, totals)}.`;
-      if (over) {
-        const best = Math.min(...totals);
-        const winners = around(q).filter(r => totals[r] === best).map(r => who(q, r));
-        text += ` Someone reached 100: the game is over. ${cap(winners.join(" and "))} won with ${best}. Say something to close the game.`;
-      } else {
-        text += ` Next hand: ${handNumber % 4 === 3 ? "no passing" : "pass " + PASS_NAMES[handNumber % 4]}.`;
-      }
-      return text;
-    }
-
-    async function askClaude(p, prompt) {
-      if (!llm) return "";
-      const seen = events.length;
-      const text = await LLM.ask(llm, players[p], prompt, llmAbort.signal);
-      players[p].seen = seen;
-      return text;
-    }
-
-    function readReply(p, text) {
-      return LLM.readReply(players[p], text, players.filter(Q => Q.seat !== p));
-    }
-
-    function llmFailed(p, err, g) {
-      if (g !== gen) return "";
-      if (LLM.isKeyError(err)) {
-        if (llm) log(`The API key does not work (${err.message}) – the others play without Claude now.`);
-        llm = null;
-        talk.hide();
-        render();
-      } else {
-        log(`${nameOf(p)} lost the connection to Claude (${err.name === "TimeoutError" ? "timeout" : err.message}).`);
-      }
-      return "";
-    }
-
-    // Resolves to [{cards, reply}] for seats 1–3; doPass shows the replies once you have passed too.
-    async function pickPasses() {
-      const g = gen;
-      const texts = await Promise.all([1, 2, 3].map(p => llm ? askClaude(p, passPrompt(p)).catch(err => llmFailed(p, err, g)) : ""));
-      return [1, 2, 3].map((p, i) => {
-        const reply = readReply(p, texts[i]);
-        const ids = [...new Set(cardsIn(reply.move))];
-        const cards = ids.map(id => hands[p].find(c => c.id === id)).filter(Boolean);
-        if (cards.length === 3) return { cards, reply };
-        if (texts[i] && g === gen) log(`${nameOf(p)} hesitates and passes by feel.`);
-        return { cards: botPass(p), reply };
-      });
-    }
-
-    function claudePlay(p) {
-      const g = gen;
-      const legal = legalCards(p);
-      render();
-      askClaude(p, turnPrompt(p, legal)).catch(err => llmFailed(p, err, g)).then(text => {
-        if (g !== gen) return;
-        const reply = readReply(p, text);
-        talk.show(players[p], reply.say, reply.thought, reply.whisper);
-        const id = cardsIn(reply.move)[0];
-        let card = legal[parseInt(reply.move, 10) - 1] || legal.find(c => c.id === id);
-        if (!card) {
-          if (text) log(`${nameOf(p)} hesitates and plays by feel.`);
-          card = botPlay(p);
-        }
-        timer = setTimeout(() => playCard(p, card, { say: reply.say, whisper: reply.whisper }), 300);
-      });
-    }
-
-    // Claude players among seats react to what just happened, all at once. cause(q) says what, from q's view.
-    async function reactions(seats, cause) {
-      seats = seats.filter(q => q !== 0);
-      if (!llm || !seats.length) return;
-      const g = gen;
-      talking = seats.length > 1 ? "The others are talking…" : `${nameOf(seats[0])} has something to say…`;
-      render();
-      const texts = await Promise.all(seats.map(q => askClaude(q, `React: ${cause(q)}\nSince last: ${sinceLast(q)}`).catch(err => llmFailed(q, err, g))));
-      if (g !== gen) return;
-      talking = "";
-      seats.forEach((q, i) => {
-        const { say, whisper } = readReply(q, texts[i]);
-        if (!say && !whisper) return;
-        talk.show(players[q], say, "", whisper);
-        events.push({ type: "remark", p: q, say, whisper });
-      });
-      render();
-    }
-
-    // ---- Animation ----
-    // Moves are FLIP-style: the game state changes and render() draws the end position at once,
-    // then a "flyer" card travels from where the card was to where it now is, while the real card stays hidden.
-
-    const table = document.getElementById("table");
-
-    // An element's rect relative to the table's inside edge.
-    function rel(el) {
-      const r = el.getBoundingClientRect();
-      const t = table.getBoundingClientRect();
-      return { left: r.left - t.left - table.clientLeft, top: r.top - t.top - table.clientTop, width: r.width, height: r.height };
-    }
-
-    function southEl(card) {
-      return document.querySelector(`#hand0 .card[data-card="${card.id}"]`);
-    }
-
-    // Where a bot's three passed cards leave from and land: spread across its fan.
-    function botPassEls(p) {
-      const els = document.querySelectorAll(`#hand${p} .card`);
-      return [3, 6, 9].map(i => els[i]);
-    }
-
-    function setFace(el, card, up) {
-      el.className = `card flyer${up ? "" : " face-down"}`;
-      el.innerHTML = up ? cardFaceHTML(card.rank, card.suit, "classic") : "";
-    }
-
-    // Flies a card from rect `from` to element `toEl`, lifting it mid-way, or turning it over when its face changes.
-    function fly(card, from, fromUp, toEl, toUp, delay, duration) {
-      if (!ANIM_MS || !toEl) return Promise.resolve();
-      const to = rel(toEl);
-      toEl.style.visibility = "hidden";
-      const f = document.createElement("div");
-      setFace(f, card, fromUp);
-      table.appendChild(f);
-      const flip = fromUp !== toUp;
-      const lerp = k => (from[k] + to[k]) / 2;
-      const w = lerp("width") * (flip ? 0.02 : 1.15);
-      const h = lerp("height") * 1.15;
-      const mid = { left: lerp("left") + (lerp("width") - w) / 2, top: lerp("top") + (lerp("height") - h) / 2, width: w, height: h };
-      const at = r => ({ transform: `translate(${r.left}px, ${r.top}px) scale(${r.width / 70}, ${r.height / 100})` });
-      const anim = f.animate([at(from), { ...at(mid), offset: 0.5 }, at(to)], { duration, delay, easing: "ease-in-out", fill: "backwards" });
-      if (flip) setTimeout(() => setFace(f, card, toUp), delay + duration / 2);
-      return anim.finished.then(() => {
-        f.remove();
-        toEl.style.visibility = "";
-      });
-    }
-
-    function handRects(p) {
-      return [...document.querySelectorAll(`#hand${p} .card`)].map(el => ({ key: el.dataset.card, rect: el.getBoundingClientRect() }));
-    }
-
-    // Slides the cards left in a hand from their old spots to the re-centred fan.
-    // Your cards are matched by name; a bot's identical backs by position, skipping the one played.
-    function slideHand(p, before, removed) {
-      if (!ANIM_MS) return;
-      document.querySelectorAll(`#hand${p} .card`).forEach((el, i) => {
-        const old = p === 0 ? before.find(b => b.key === el.dataset.card) : before[i >= removed ? i + 1 : i];
-        if (!old || el.style.visibility === "hidden") return;
-        const now = el.getBoundingClientRect();
-        const dx = old.rect.left - now.left;
-        const dy = old.rect.top - now.top;
-        if (dx || dy) el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: ANIM_MS, easing: "ease-out" });
-      });
-    }
-
-    // Deals all 52 cards one at a time from a deck in the middle, clockwise starting with West.
-    function dealCards() {
-      if (!ANIM_MS) return Promise.resolve();
-      const deck = { left: (table.clientWidth - 70) / 2, top: (table.clientHeight - 100) / 2 - 20, width: 70, height: 100 };
-      const flights = [];
-      for (let p = 0; p < 4; p++) {
-        document.querySelectorAll(`#hand${p} .card`).forEach((el, i) => {
-          const order = i * 4 + (p + 3) % 4;
-          flights.push(fly(p === 0 ? hands[0][i] : null, deck, false, el, p === 0, order * ANIM_MS * 0.045, ANIM_MS));
-        });
-      }
-      return Promise.all(flights);
-    }
-
-    // Gathers the trick onto the winning card, then sweeps it off to the winner's side.
-    // The Q♠ leaves on her own: she grows and glows purple in place, then flies to the winner's name.
-    function sweepTrick() {
-      if (!ANIM_MS) return Promise.resolve();
-      const win = rel(document.querySelector(`#slot${trickWinner} .card`));
-      const box = rel(document.getElementById(`hand${trickWinner}`));
-      const end = { left: box.left + box.width / 2 - 35, top: box.top + box.height / 2 - 50 };
-      const label = rel(document.getElementById(`label${trickWinner}`));
-      return Promise.all([...document.querySelectorAll(".trick-slot .card")].map(el => {
-        const r = rel(el);
-        if (el.dataset.card === "Q♠") {
-          const dx = label.left + label.width / 2 - 35 - r.left;
-          const dy = label.top + label.height / 2 - 50 - r.top;
-          const glow = "0 0 0 3px #4a148c, 0 0 24px 10px #9c27b0";
-          el.style.zIndex = 150;
-          return el.animate([
-            { transform: "none", boxShadow: "3px 3px 6px rgba(0, 0, 0, 0.4)" },
-            { transform: "scale(1.6) rotate(-6deg)", boxShadow: glow, offset: 0.35 },
-            { transform: "scale(1.6) rotate(6deg)", boxShadow: glow, offset: 0.5 },
-            { transform: `translate(${dx}px, ${dy}px) scale(0.3)`, boxShadow: glow, opacity: 0.6 },
-          ], { duration: ANIM_MS * 4, easing: "ease-in-out", fill: "forwards" }).finished;
-        }
-        return el.animate([
-          { transform: "none", opacity: 1 },
-          { transform: `translate(${win.left - r.left}px, ${win.top - r.top}px)`, opacity: 1, offset: 0.4 },
-          { transform: `translate(${end.left - r.left}px, ${end.top - r.top}px) scale(0.5)`, opacity: 0 },
-        ], { duration: ANIM_MS * 1.5, easing: "ease-in-out", fill: "forwards" }).finished;
-      }));
-    }
-
-    // Adds a one-off effect element over the table, placed at rect r (relative to the table).
-    function fxEl(html, r, cls) {
-      const el = document.createElement("div");
-      el.className = `fx ${cls || ""}`;
-      el.innerHTML = html;
-      el.style.left = `${r.left}px`;
-      el.style.top = `${r.top}px`;
-      if (r.width) el.style.width = `${r.width}px`;
-      if (r.height) el.style.height = `${r.height}px`;
-      table.appendChild(el);
-      return el;
-    }
-
-    // The heart that broke hearts cracks: a big heart splits along a zigzag, its halves fall apart,
-    // and small hearts burst outward. The badge pulses as it lights up.
-    function heartsBrokenFx(p) {
-      if (!ANIM_MS) return;
-      const card = document.querySelector(`#slot${p} .card`);
-      if (!card) return;
-      const c = rel(card);
-      const size = 64;
-      const at = { left: c.left + (c.width - size) / 2, top: c.top + (c.height - size) / 2, width: size, height: size };
-      const crack = "50,0 42,22 56,40 44,58 54,76 50,100";
-      [["0,0 " + crack + " 0,100", -1], [crack + " 100,100 100,0", 1]].forEach(([poly, side], i) => {
-        const half = fxEl(`<svg viewBox="0 0 100 100"><defs><clipPath id="crack${i}"><polygon points="${poly}"/></clipPath></defs>
-          <path d="${CARD_SUIT_PATHS["♥"]}" fill="#e0102e" stroke="#600" stroke-width="3" clip-path="url(#crack${i})"/></svg>`, at);
-        half.animate([
-          { transform: "scale(0.3)", opacity: 0 },
-          { transform: "scale(1.2)", opacity: 1, offset: 0.2 },
-          { transform: "scale(1)", opacity: 1, offset: 0.4 },
-          { transform: `translate(${side * 26}px, 40px) rotate(${side * 28}deg)`, opacity: 0 },
-        ], { duration: ANIM_MS * 3, easing: "ease-in" }).finished.then(() => half.remove());
-      });
-      for (let i = 0; i < 8; i++) {
-        const a = (i / 8) * Math.PI * 2;
-        const bit = fxEl(`<svg viewBox="0 0 100 100"><path d="${CARD_SUIT_PATHS["♥"]}" fill="#ff4d6d"/></svg>`,
-          { left: c.left + c.width / 2 - 8, top: c.top + c.height / 2 - 8, width: 16, height: 16 });
-        bit.animate([
-          { transform: "scale(0.4)", opacity: 1 },
-          { transform: `translate(${Math.cos(a) * 85}px, ${Math.sin(a) * 85}px) scale(1) rotate(${i * 45}deg)`, opacity: 0 },
-        ], { duration: ANIM_MS * 2.2, delay: ANIM_MS * 0.4, easing: "ease-out", fill: "backwards" }).finished.then(() => bit.remove());
-      }
-      const badge = document.getElementById("heartsBadge");
-      badge.classList.add("lit");
-      badge.animate([
-        { transform: "scale(1)" }, { transform: "scale(1.35)" }, { transform: "scale(1)" }, { transform: "scale(1.2)" }, { transform: "scale(1)" },
-      ], { duration: ANIM_MS * 3 });
-    }
-
-    // The winner's name label shakes and "+13" floats up beside it (on the inner side for East).
-    function queenTakenFx(p) {
-      if (!ANIM_MS) return;
-      const label = document.getElementById(`label${p}`);
-      label.animate([0, -7, 7, -5, 5, -2, 0].map(x => ({ translate: `${x}px 0` })), { duration: ANIM_MS * 1.5 });
-      const r = rel(label);
-      const plus = fxEl("+13", { left: p === 3 ? r.left - 50 : r.left + r.width + 8, top: r.top - 4 }, "fx-text");
-      plus.animate([
-        { transform: "translateY(0) scale(0.6)", opacity: 0 },
-        { transform: "translateY(-10px) scale(1.3)", opacity: 1, offset: 0.25 },
-        { transform: "translateY(-40px) scale(1)", opacity: 0 },
-      ], { duration: ANIM_MS * 4, easing: "ease-out" }).finished.then(() => plus.remove());
-    }
-
-    // ---- Rendering ----
-
-    function cardEl(card, faceUp, extra) {
-      const el = document.createElement("div");
-      el.className = `card ${faceUp ? "" : "face-down"} ${extra || ""}`;
-      if (faceUp) {
-        el.innerHTML = cardFaceHTML(card.rank, card.suit, "classic");
-        el.dataset.card = card.id;
-      }
-      return el;
-    }
-
-    function render() {
-      // Your hand, fanned along the bottom
-      const south = document.getElementById("hand0");
-      south.innerHTML = "";
-      const legal = phase === "play" && turn === 0 ? legalCards(0) : [];
-      const step = 48;
-      const left = (940 - 12 - (hands[0].length - 1) * step - 70) / 2;
-      hands[0].forEach((card, i) => {
-        let cls = "";
-        if (phase === "pass") cls = "playable" + (selected.includes(card) ? " selected" : "");
-        else if (phase === "play" && turn === 0) cls = legal.includes(card) ? "playable" : "blocked";
-        if (received.includes(card)) cls += " received";
-        const el = cardEl(card, true, cls);
-        el.style.left = `${left + i * step}px`;
-        el.style.zIndex = i;
-        el.addEventListener("click", () => clickCard(card));
-        south.appendChild(el);
-      });
-
-      // Bots' hands, face down
-      const north = document.getElementById("hand2");
-      north.innerHTML = "";
-      const nLeft = (940 - 12 - (hands[2].length - 1) * 18 - 50) / 2;
-      hands[2].forEach((_, i) => {
-        const el = cardEl(null, false, "small");
-        el.style.left = `${nLeft + i * 18}px`;
-        north.appendChild(el);
-      });
-      [1, 3].forEach(p => {
-        const box = document.getElementById(`hand${p}`);
-        box.innerHTML = "";
-        const top = (300 - (hands[p].length - 1) * 18 - 72) / 2;
-        hands[p].forEach((_, i) => {
-          const el = cardEl(null, false, "small");
-          el.style.top = `${top + i * 18}px`;
-          box.appendChild(el);
-        });
-      });
-
-      // Current trick
-      for (let p = 0; p < 4; p++) document.getElementById(`slot${p}`).innerHTML = "";
-      trick.forEach(t => {
-        document.getElementById(`slot${t.player}`).appendChild(cardEl(t.card, true, t.player === trickWinner ? "winner" : ""));
-      });
-
-      // Labels and what the others last said
-      players.forEach((P, p) => {
-        const label = document.getElementById(`label${p}`);
-        const name = P.human ? `${esc(P.nick)} (you)` : esc(P.name) + (llm ? " 🤖" : "");
-        label.innerHTML = `${name} <small>· ${handPoints[p]} this hand · ${totals[p]} total</small>${queenHolder === p ? '<span class="dunce" title="Took the Queen of Spades">Q♠</span>' : ""}`;
-        label.classList.toggle("turn", phase === "play" && turn === p);
-        const bubble = document.getElementById(`bubble${p}`);
-        bubble.replaceChildren(...LLM.speech(P, "div"));
-        bubble.hidden = !bubble.children.length;
-      });
-
-      document.getElementById("heartsBadge").classList.toggle("lit", heartsBroken);
-
-      // Pass button and status line
-      const passBtn = document.getElementById("passBtn");
-      passBtn.style.display = phase === "pass" ? "block" : "none";
-      passBtn.disabled = selected.length !== 3;
-      passBtn.textContent = `Pass ${selected.length}/3 cards ${PASS_NAMES[handNumber % 4]} to ${nameOf(passTarget(0))}`;
-      document.getElementById("status").textContent = statusText();
-
-      // Score sheet
-      document.getElementById("scoreHead").innerHTML = `<tr><th>Hand</th>${players.map(P => `<th>${esc(P.name)}</th>`).join("")}</tr>`;
-      const body = document.getElementById("scoreBody");
-      body.innerHTML = scoreRows.map((row, i) => `<tr><td>${i + 1}</td>${row.map(s => `<td>${s}</td>`).join("")}</tr>`).join("") +
-        `<tr class="total"><td>Total</td>${totals.map(t => `<td>${t}</td>`).join("")}</tr>`;
-    }
-
-    function statusText() {
-      if (talking) return talking;
-      if (phase === "pass") return `Hand ${handNumber + 1}: pick 3 cards to pass ${PASS_NAMES[handNumber % 4]} to ${nameOf(passTarget(0))}`;
-      if (phase === "deal") return "Dealing…";
-      if (phase === "passing") return "Passing cards…";
-      if (phase === "collect") {
-        if (trickWinner < 0) return "";
-        const pts = trick.reduce((sum, t) => sum + points(t.card), 0);
-        return `${trickWinner === 0 ? "You take" : nameOf(trickWinner) + " takes"} the trick${pts ? ` (+${pts})` : ""}`;
-      }
-      if (phase !== "play") return "";
-      if (turn !== 0) return `${nameOf(turn)} is thinking…${llm ? " 🤖" : ""}`;
-      if (trickNumber === 0 && trick.length === 0) return "Your lead: you must open with the 2♣";
-      if (trick.length === 0) return heartsBroken ? "Your lead" : "Your lead (hearts not broken yet)";
-      const led = trick[0].card.suit;
-      return hands[0].some(c => c.suit === led) ? `Your turn: follow ${led}` : `Your turn: no ${led}, play anything${trickNumber === 0 ? " except points" : ""}`;
-    }
-
-    function clickCard(card) {
-      if (animating) return;
-      if (phase === "pass") toggleSelect(card);
-      else if (phase === "play" && turn === 0 && legalCards(0).includes(card)) playCard(0, card, talk.take(players[0]));
-    }
-
-    function showModal(title, text, rows, button, action) {
-      document.getElementById("modalTitle").textContent = title;
-      document.getElementById("modalText").textContent = text;
-      document.getElementById("modalTable").innerHTML = rows;
-      const btn = document.getElementById("modalBtn");
-      btn.textContent = button;
-      btn.onclick = action;
-      document.getElementById("overlay").style.display = "flex";
-    }
-
-    function hideModal() {
-      document.getElementById("overlay").style.display = "none";
-    }
-
-    function randomSeed() {
-      return Math.floor(Math.random() * 1000000) + 1;
-    }
-
-    function esc(text) {
-      return String(text).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" })[c]);
-    }
-
-    function log(text, cls) {
-      const li = document.createElement("li");
-      li.textContent = text;
-      if (cls) li.className = cls;
-      const atEnd = logEl.scrollHeight - logEl.scrollTop - logEl.clientHeight < 8;
-      logEl.append(li);
-      if (atEnd) logEl.scrollTop = logEl.scrollHeight;
-    }
-
-    // ---- Setup ----
-
-    async function chooseSeat() {
-      const key = apiKeyEl.value.trim();
-      keyStatusEl.className = "";
-      if (!key) {
-        keyStatusEl.textContent = "";
-        startGame(null);
-        return;
-      }
-      const controls = setupEl.querySelectorAll("button, input, select, textarea");
-      controls.forEach(el => el.disabled = true);
-      keyStatusEl.textContent = "Checking the key … one moment!";
-      try {
-        const model = modelEl.value;
-        const name = await LLM.checkKey(key, model);
-        keyStatusEl.textContent = "";
-        startGame({ key, model, name, thinking: thinkingEl.checked });
-      } catch (err) {
-        keyStatusEl.className = "failed";
-        keyStatusEl.textContent = err.name === "SubscriptionTokenError"
-          ? "✗ This is a Claude Code subscription token, not an API key. Create an API key (sk-ant-api…) at platform.claude.com/settings/keys."
-          : "✗ The key does not work: " + (err.name === "TimeoutError" ? "no answer from Anthropic" : err.message) +
-            ". Fix it, or empty the field for the classic opponents.";
-      } finally {
-        controls.forEach(el => el.disabled = false);
-      }
-    }
-
-    function startGame(verifiedLlm) {
-      stopGame();
-      llmAbort = new AbortController();
-      llm = verifiedLlm;
-      events = [];
-      players = newPlayers(LLM.guest(CAST, playerNameEl, playerRoleEl));
-      if (llm) players.forEach(P => { if (!P.human) P.system = systemPrompt(P.seat); });
-      logEl.innerHTML = "";
-      setupEl.style.display = "none";
-      talk.seat(players.filter(P => !P.human), !!llm);
-      log("Lunch break! Doris deals – the game ends when someone reaches 100 points, lowest score wins.");
-      if (llm) log(`✓ Key verified – ${llm.name} plays ${players.slice(1).map(P => P.name).join(", ")}. Good luck!`);
-      newGame(nextSeed || randomSeed());
-      nextSeed = 0;
-    }
-
-    // Stops everything in flight: timers, animations and Claude requests.
-    function stopGame() {
-      clearTimeout(timer);
-      gen++;
-      llmAbort.abort();
-      talking = "";
-    }
-
-    document.getElementById("passBtn").addEventListener("click", doPass);
-    startBtn.addEventListener("click", chooseSeat);
-    document.getElementById("newGameBtn").addEventListener("click", () => {
-      stopGame();
+    return text;
+  }
+
+  async function askClaude(p, prompt) {
+    if (!llm) return "";
+    const seen = events.length;
+    const text = await LLM.ask(llm, players[p], prompt, llmAbort.signal);
+    players[p].seen = seen;
+    return text;
+  }
+
+  function readReply(p, text) {
+    return LLM.readReply(players[p], text, players.filter(Q => Q.seat !== p));
+  }
+
+  function llmFailed(p, err, g) {
+    if (g === gen && LLM.failed(CAST, err, nameOf(p), llm, log)) {
       llm = null;
       talk.hide();
-      hideModal();
-      phase = "setup";
       render();
-      setupEl.style.display = "flex";
+    }
+    return "";
+  }
+
+  // Resolves to [{cards, reply}] for seats 1–3; doPass shows the replies once you have passed too.
+  async function pickPasses() {
+    const g = gen;
+    const texts = await Promise.all([1, 2, 3].map(p => llm ? askClaude(p, passPrompt(p)).catch(err => llmFailed(p, err, g)) : ""));
+    return [1, 2, 3].map((p, i) => {
+      const reply = readReply(p, texts[i]);
+      const ids = [...new Set(cardsIn(reply.move))];
+      const cards = ids.map(id => hands[p].find(c => c.id === id)).filter(Boolean);
+      if (cards.length === 3) return { cards, reply };
+      if (texts[i] && g === gen) log(`${nameOf(p)} hesitates and passes by feel.`);
+      return { cards: botPass(p), reply };
+    });
+  }
+
+  function claudePlay(p) {
+    const g = gen;
+    const legal = legalCards(p);
+    render();
+    askClaude(p, turnPrompt(p, legal)).catch(err => llmFailed(p, err, g)).then(text => {
+      if (g !== gen) return;
+      const reply = readReply(p, text);
+      talk.show(players[p], reply.say, reply.thought, reply.whisper);
+      const id = cardsIn(reply.move)[0];
+      let card = legal[parseInt(reply.move, 10) - 1] || legal.find(c => c.id === id);
+      if (!card) {
+        if (text) log(`${nameOf(p)} hesitates and plays by feel.`);
+        card = botPlay(p);
+      }
+      timer = setTimeout(() => playCard(p, card, { say: reply.say, whisper: reply.whisper }), 300);
+    });
+  }
+
+  // Claude players among seats react to what just happened, all at once. cause(q) says what, from q's view.
+  async function reactions(seats, cause) {
+    seats = seats.filter(q => q !== 0);
+    if (!llm || !seats.length) return;
+    const g = gen;
+    talking = seats.length > 1 ? "The others are talking…" : `${nameOf(seats[0])} has something to say…`;
+    render();
+    const texts = await Promise.all(seats.map(q => askClaude(q, `React: ${cause(q)}\nSince last: ${sinceLast(q)}`).catch(err => llmFailed(q, err, g))));
+    if (g !== gen) return;
+    talking = "";
+    seats.forEach((q, i) => {
+      const { say, whisper } = readReply(q, texts[i]);
+      if (!say && !whisper) return;
+      talk.show(players[q], say, "", whisper);
+      events.push({ type: "remark", p: q, say, whisper });
+    });
+    render();
+  }
+
+  // ---- Animation ----
+  // Moves are FLIP-style: the game state changes and render() draws the end position at once,
+  // then a "flyer" card travels from where the card was to where it now is, while the real card stays hidden.
+
+  const table = document.getElementById("table");
+
+  // An element's rect relative to the table's inside edge.
+  function rel(el) {
+    const r = el.getBoundingClientRect();
+    const t = table.getBoundingClientRect();
+    return { left: r.left - t.left - table.clientLeft, top: r.top - t.top - table.clientTop, width: r.width, height: r.height };
+  }
+
+  function southEl(card) {
+    return document.querySelector(`#hand0 .card[data-card="${card.id}"]`);
+  }
+
+  // Where a bot's three passed cards leave from and land: spread across its fan.
+  function botPassEls(p) {
+    const els = document.querySelectorAll(`#hand${p} .card`);
+    return [3, 6, 9].map(i => els[i]);
+  }
+
+  function setFace(el, card, up) {
+    el.className = `card flyer${up ? "" : " face-down"}`;
+    el.innerHTML = up ? cardFaceHTML(card.rank, card.suit, "classic") : "";
+  }
+
+  // Flies a card from rect `from` to element `toEl`, lifting it mid-way, or turning it over when its face changes.
+  function fly(card, from, fromUp, toEl, toUp, delay, duration) {
+    if (!ANIM_MS || !toEl) return Promise.resolve();
+    const to = rel(toEl);
+    toEl.style.visibility = "hidden";
+    const f = document.createElement("div");
+    setFace(f, card, fromUp);
+    table.appendChild(f);
+    const flip = fromUp !== toUp;
+    const lerp = k => (from[k] + to[k]) / 2;
+    const w = lerp("width") * (flip ? 0.02 : 1.15);
+    const h = lerp("height") * 1.15;
+    const mid = { left: lerp("left") + (lerp("width") - w) / 2, top: lerp("top") + (lerp("height") - h) / 2, width: w, height: h };
+    const at = r => ({ transform: `translate(${r.left}px, ${r.top}px) scale(${r.width / 70}, ${r.height / 100})` });
+    const anim = f.animate([at(from), { ...at(mid), offset: 0.5 }, at(to)], { duration, delay, easing: "ease-in-out", fill: "backwards" });
+    if (flip) setTimeout(() => setFace(f, card, toUp), delay + duration / 2);
+    return anim.finished.then(() => {
+      f.remove();
+      toEl.style.visibility = "";
+    });
+  }
+
+  function handRects(p) {
+    return [...document.querySelectorAll(`#hand${p} .card`)].map(el => ({ key: el.dataset.card, rect: el.getBoundingClientRect() }));
+  }
+
+  // Slides the cards left in a hand from their old spots to the re-centred fan.
+  // Your cards are matched by name; a bot's identical backs by position, skipping the one played.
+  function slideHand(p, before, removed) {
+    if (!ANIM_MS) return;
+    document.querySelectorAll(`#hand${p} .card`).forEach((el, i) => {
+      const old = p === 0 ? before.find(b => b.key === el.dataset.card) : before[i >= removed ? i + 1 : i];
+      if (!old || el.style.visibility === "hidden") return;
+      const now = el.getBoundingClientRect();
+      const dx = old.rect.left - now.left;
+      const dy = old.rect.top - now.top;
+      if (dx || dy) el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: ANIM_MS, easing: "ease-out" });
+    });
+  }
+
+  // Deals all 52 cards one at a time from a deck in the middle, clockwise starting with West.
+  function dealCards() {
+    if (!ANIM_MS) return Promise.resolve();
+    const deck = { left: (table.clientWidth - 70) / 2, top: (table.clientHeight - 100) / 2 - 20, width: 70, height: 100 };
+    const flights = [];
+    for (let p = 0; p < 4; p++) {
+      document.querySelectorAll(`#hand${p} .card`).forEach((el, i) => {
+        const order = i * 4 + (p + 3) % 4;
+        flights.push(fly(p === 0 ? hands[0][i] : null, deck, false, el, p === 0, order * ANIM_MS * 0.045, ANIM_MS));
+      });
+    }
+    return Promise.all(flights);
+  }
+
+  // Gathers the trick onto the winning card, then sweeps it off to the winner's side.
+  // The Q♠ leaves on her own: she grows and glows purple in place, then flies to the winner's name.
+  function sweepTrick() {
+    if (!ANIM_MS) return Promise.resolve();
+    const win = rel(document.querySelector(`#slot${trickWinner} .card`));
+    const box = rel(document.getElementById(`hand${trickWinner}`));
+    const end = { left: box.left + box.width / 2 - 35, top: box.top + box.height / 2 - 50 };
+    const label = rel(document.getElementById(`label${trickWinner}`));
+    return Promise.all([...document.querySelectorAll(".trick-slot .card")].map(el => {
+      const r = rel(el);
+      if (el.dataset.card === "Q♠") {
+        const dx = label.left + label.width / 2 - 35 - r.left;
+        const dy = label.top + label.height / 2 - 50 - r.top;
+        const glow = "0 0 0 3px #4a148c, 0 0 24px 10px #9c27b0";
+        el.style.zIndex = 150;
+        return el.animate([
+          { transform: "none", boxShadow: "3px 3px 6px rgba(0, 0, 0, 0.4)" },
+          { transform: "scale(1.6) rotate(-6deg)", boxShadow: glow, offset: 0.35 },
+          { transform: "scale(1.6) rotate(6deg)", boxShadow: glow, offset: 0.5 },
+          { transform: `translate(${dx}px, ${dy}px) scale(0.3)`, boxShadow: glow, opacity: 0.6 },
+        ], { duration: ANIM_MS * 4, easing: "ease-in-out", fill: "forwards" }).finished;
+      }
+      return el.animate([
+        { transform: "none", opacity: 1 },
+        { transform: `translate(${win.left - r.left}px, ${win.top - r.top}px)`, opacity: 1, offset: 0.4 },
+        { transform: `translate(${end.left - r.left}px, ${end.top - r.top}px) scale(0.5)`, opacity: 0 },
+      ], { duration: ANIM_MS * 1.5, easing: "ease-in-out", fill: "forwards" }).finished;
+    }));
+  }
+
+  // Adds a one-off effect element over the table, placed at rect r (relative to the table).
+  function fxEl(html, r, cls) {
+    const el = document.createElement("div");
+    el.className = `fx ${cls || ""}`;
+    el.innerHTML = html;
+    el.style.left = `${r.left}px`;
+    el.style.top = `${r.top}px`;
+    if (r.width) el.style.width = `${r.width}px`;
+    if (r.height) el.style.height = `${r.height}px`;
+    table.appendChild(el);
+    return el;
+  }
+
+  // The heart that broke hearts cracks: a big heart splits along a zigzag, its halves fall apart,
+  // and small hearts burst outward. The badge pulses as it lights up.
+  function heartsBrokenFx(p) {
+    if (!ANIM_MS) return;
+    const card = document.querySelector(`#slot${p} .card`);
+    if (!card) return;
+    const c = rel(card);
+    const size = 64;
+    const at = { left: c.left + (c.width - size) / 2, top: c.top + (c.height - size) / 2, width: size, height: size };
+    const crack = "50,0 42,22 56,40 44,58 54,76 50,100";
+    [["0,0 " + crack + " 0,100", -1], [crack + " 100,100 100,0", 1]].forEach(([poly, side], i) => {
+      const half = fxEl(`<svg viewBox="0 0 100 100"><defs><clipPath id="crack${i}"><polygon points="${poly}"/></clipPath></defs>
+        <path d="${CARD_SUIT_PATHS["♥"]}" fill="#e0102e" stroke="#600" stroke-width="3" clip-path="url(#crack${i})"/></svg>`, at);
+      half.animate([
+        { transform: "scale(0.3)", opacity: 0 },
+        { transform: "scale(1.2)", opacity: 1, offset: 0.2 },
+        { transform: "scale(1)", opacity: 1, offset: 0.4 },
+        { transform: `translate(${side * 26}px, 40px) rotate(${side * 28}deg)`, opacity: 0 },
+      ], { duration: ANIM_MS * 3, easing: "ease-in" }).finished.then(() => half.remove());
+    });
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      const bit = fxEl(`<svg viewBox="0 0 100 100"><path d="${CARD_SUIT_PATHS["♥"]}" fill="#ff4d6d"/></svg>`,
+        { left: c.left + c.width / 2 - 8, top: c.top + c.height / 2 - 8, width: 16, height: 16 });
+      bit.animate([
+        { transform: "scale(0.4)", opacity: 1 },
+        { transform: `translate(${Math.cos(a) * 85}px, ${Math.sin(a) * 85}px) scale(1) rotate(${i * 45}deg)`, opacity: 0 },
+      ], { duration: ANIM_MS * 2.2, delay: ANIM_MS * 0.4, easing: "ease-out", fill: "backwards" }).finished.then(() => bit.remove());
+    }
+    const badge = document.getElementById("heartsBadge");
+    badge.classList.add("lit");
+    badge.animate([
+      { transform: "scale(1)" }, { transform: "scale(1.35)" }, { transform: "scale(1)" }, { transform: "scale(1.2)" }, { transform: "scale(1)" },
+    ], { duration: ANIM_MS * 3 });
+  }
+
+  // The winner's name label shakes and "+13" floats up beside it (on the inner side for East).
+  function queenTakenFx(p) {
+    if (!ANIM_MS) return;
+    const label = document.getElementById(`label${p}`);
+    label.animate([0, -7, 7, -5, 5, -2, 0].map(x => ({ translate: `${x}px 0` })), { duration: ANIM_MS * 1.5 });
+    const r = rel(label);
+    const plus = fxEl("+13", { left: p === 3 ? r.left - 50 : r.left + r.width + 8, top: r.top - 4 }, "fx-text");
+    plus.animate([
+      { transform: "translateY(0) scale(0.6)", opacity: 0 },
+      { transform: "translateY(-10px) scale(1.3)", opacity: 1, offset: 0.25 },
+      { transform: "translateY(-40px) scale(1)", opacity: 0 },
+    ], { duration: ANIM_MS * 4, easing: "ease-out" }).finished.then(() => plus.remove());
+  }
+
+  // ---- Rendering ----
+
+  function cardEl(card, faceUp, extra) {
+    const el = document.createElement("div");
+    el.className = `card ${faceUp ? "" : "face-down"} ${extra || ""}`;
+    if (faceUp) {
+      el.innerHTML = cardFaceHTML(card.rank, card.suit, "classic");
+      el.dataset.card = card.id;
+    }
+    return el;
+  }
+
+  function render() {
+    // Your hand, fanned along the bottom
+    const south = document.getElementById("hand0");
+    south.innerHTML = "";
+    const legal = phase === "play" && turn === 0 ? legalCards(0) : [];
+    const step = 48;
+    const left = (940 - 12 - (hands[0].length - 1) * step - 70) / 2;
+    hands[0].forEach((card, i) => {
+      let cls = "";
+      if (phase === "pass") cls = "playable" + (selected.includes(card) ? " selected" : "");
+      else if (phase === "play" && turn === 0) cls = legal.includes(card) ? "playable" : "blocked";
+      if (received.includes(card)) cls += " received";
+      const el = cardEl(card, true, cls);
+      el.style.left = `${left + i * step}px`;
+      el.style.zIndex = i;
+      el.addEventListener("click", () => clickCard(card));
+      south.appendChild(el);
     });
 
-    // Before you sit down, the others wait at the empty table.
-    playerNameEl.placeholder = CAST.guest.nick;
-    playerRoleEl.placeholder = CAST.guest.role;
-    players = newPlayers(CAST.guest);
+    // Bots' hands, face down
+    const north = document.getElementById("hand2");
+    north.innerHTML = "";
+    const nLeft = (940 - 12 - (hands[2].length - 1) * 18 - 50) / 2;
+    hands[2].forEach((_, i) => {
+      const el = cardEl(null, false, "small");
+      el.style.left = `${nLeft + i * 18}px`;
+      north.appendChild(el);
+    });
+    [1, 3].forEach(p => {
+      const box = document.getElementById(`hand${p}`);
+      box.innerHTML = "";
+      const top = (300 - (hands[p].length - 1) * 18 - 72) / 2;
+      hands[p].forEach((_, i) => {
+        const el = cardEl(null, false, "small");
+        el.style.top = `${top + i * 18}px`;
+        box.appendChild(el);
+      });
+    });
+
+    // Current trick
+    for (let p = 0; p < 4; p++) document.getElementById(`slot${p}`).innerHTML = "";
+    trick.forEach(t => {
+      document.getElementById(`slot${t.player}`).appendChild(cardEl(t.card, true, t.player === trickWinner ? "winner" : ""));
+    });
+
+    // Labels and what the others last said
+    players.forEach((P, p) => {
+      const label = document.getElementById(`label${p}`);
+      const name = P.human ? `${esc(P.nick)} (you)` : esc(P.name) + (llm ? " 🤖" : "");
+      label.innerHTML = `${name} <small>· ${handPoints[p]} this hand · ${totals[p]} total</small>${queenHolder === p ? '<span class="dunce" title="Took the Queen of Spades">Q♠</span>' : ""}`;
+      label.classList.toggle("turn", phase === "play" && turn === p);
+      const bubble = document.getElementById(`bubble${p}`);
+      bubble.replaceChildren(...LLM.speech(P, "div"));
+      bubble.hidden = !bubble.children.length;
+    });
+
+    document.getElementById("heartsBadge").classList.toggle("lit", heartsBroken);
+
+    // Pass button and status line
+    const passBtn = document.getElementById("passBtn");
+    passBtn.style.display = phase === "pass" ? "block" : "none";
+    passBtn.disabled = selected.length !== 3;
+    passBtn.textContent = `Pass ${selected.length}/3 cards ${PASS_NAMES[handNumber % 4]} to ${nameOf(passTarget(0))}`;
+    document.getElementById("status").textContent = statusText();
+
+    // Score sheet
+    document.getElementById("scoreHead").innerHTML = `<tr><th>Hand</th>${players.map(P => `<th>${esc(P.name)}</th>`).join("")}</tr>`;
+    const body = document.getElementById("scoreBody");
+    body.innerHTML = scoreRows.map((row, i) => `<tr><td>${i + 1}</td>${row.map(s => `<td>${s}</td>`).join("")}</tr>`).join("") +
+      `<tr class="total"><td>Total</td>${totals.map(t => `<td>${t}</td>`).join("")}</tr>`;
+  }
+
+  function statusText() {
+    if (talking) return talking;
+    if (phase === "pass") return `Hand ${handNumber + 1}: pick 3 cards to pass ${PASS_NAMES[handNumber % 4]} to ${nameOf(passTarget(0))}`;
+    if (phase === "deal") return "Dealing…";
+    if (phase === "passing") return "Passing cards…";
+    if (phase === "collect") {
+      if (trickWinner < 0) return "";
+      const pts = trick.reduce((sum, t) => sum + points(t.card), 0);
+      return `${trickWinner === 0 ? "You take" : nameOf(trickWinner) + " takes"} the trick${pts ? ` (+${pts})` : ""}`;
+    }
+    if (phase !== "play") return "";
+    if (turn !== 0) return `${nameOf(turn)} is thinking…${llm ? " 🤖" : ""}`;
+    if (trickNumber === 0 && trick.length === 0) return "Your lead: you must open with the 2♣";
+    if (trick.length === 0) return heartsBroken ? "Your lead" : "Your lead (hearts not broken yet)";
+    const led = trick[0].card.suit;
+    return hands[0].some(c => c.suit === led) ? `Your turn: follow ${led}` : `Your turn: no ${led}, play anything${trickNumber === 0 ? " except points" : ""}`;
+  }
+
+  function clickCard(card) {
+    if (animating) return;
+    if (phase === "pass") toggleSelect(card);
+    else if (phase === "play" && turn === 0 && legalCards(0).includes(card)) playCard(0, card, talk.take(players[0]));
+  }
+
+  function showModal(title, text, rows, button, action) {
+    document.getElementById("modalTitle").textContent = title;
+    document.getElementById("modalText").textContent = text;
+    document.getElementById("modalTable").innerHTML = rows;
+    const btn = document.getElementById("modalBtn");
+    btn.textContent = button;
+    btn.onclick = action;
+    document.getElementById("overlay").style.display = "flex";
+  }
+
+  function hideModal() {
+    document.getElementById("overlay").style.display = "none";
+  }
+
+  function randomSeed() {
+    return Math.floor(Math.random() * 1000000) + 1;
+  }
+
+  function esc(text) {
+    return String(text).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" })[c]);
+  }
+
+  // ---- Setup ----
+
+  async function chooseSeat() {
+    const verified = await LLM.verify(CAST, setupEl);
+    if (verified !== undefined) startGame(verified);
+  }
+
+  function startGame(verifiedLlm) {
+    stopGame();
+    llmAbort = new AbortController();
+    llm = verifiedLlm;
+    events = [];
+    players = newPlayers(LLM.guest(CAST, playerNameEl, playerRoleEl));
+    if (llm) players.forEach(P => { if (!P.human) P.system = systemPrompt(P.seat); });
+    logEl.innerHTML = "";
+    setupEl.style.display = "none";
+    talk.seat(players.filter(P => !P.human), !!llm);
+    log("Lunch break! Doris deals – the game ends when someone reaches 100 points, lowest score wins.");
+    if (llm) log(`✓ Key verified – ${llm.name} plays ${players.slice(1).map(P => P.name).join(", ")}. Good luck!`);
+    newGame(nextSeed || randomSeed());
+    nextSeed = 0;
+  }
+
+  // Stops everything in flight: timers, animations and Claude requests.
+  function stopGame() {
+    clearTimeout(timer);
+    gen++;
+    llmAbort.abort();
+    talking = "";
+  }
+
+  document.getElementById("passBtn").addEventListener("click", doPass);
+  startBtn.addEventListener("click", chooseSeat);
+  document.getElementById("newGameBtn").addEventListener("click", () => {
+    stopGame();
+    llm = null;
+    talk.hide();
+    hideModal();
     phase = "setup";
     render();
-  </script>
-</body>
+    setupEl.style.display = "flex";
+  });
 
-</html>
+  // Before you sit down, the others wait at the empty table.
+  playerNameEl.placeholder = CAST.guest.nick;
+  playerRoleEl.placeholder = CAST.guest.role;
+  players = newPlayers(CAST.guest);
+  phase = "setup";
+  render();
+</script>

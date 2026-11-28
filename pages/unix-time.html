@@ -1,9 +1,10 @@
-<!DOCTYPE html>
-<html lang="en">
 <head>
-  <meta charset="UTF-8">
   <title>Unix Timestamp - VIBELAND</title>
-  <link rel="stylesheet" type="text/css" href="../assets/styles.css">
+  <meta name="heading" content="⏰ UNIX TIMESTAMP ⏰">
+  <meta name="tagline" content="~*~ Time since January 1, 1970 ~*~">
+  <meta name="ticker" content="★ WELCOME TO VIBELAND ★ COUNTING SECONDS SINCE THE EPOCH ★ UTC TIME DISPLAY ★">
+  <meta name="category" content="information">
+  <meta name="label" content="Unix time">
   <style>
     .unix-timestamp-main {
       width: 390px;
@@ -33,50 +34,28 @@
     }
   </style>
 </head>
-<body>
-  <div class="container">
-    <div class="outer-border">
-      <div class="header">
-        <h1>⏰ UNIX TIMESTAMP ⏰</h1>
-        <p>~*~ Time since January 1, 1970 ~*~</p>
-      </div>
 
-      <div class="ticker" aria-label="site news">
-        <div class="marquee">★ WELCOME TO VIBELAND ★ COUNTING SECONDS SINCE THE EPOCH ★ UTC TIME DISPLAY ★</div>
-      </div>
-
-      <div class="content">
-        <div class="unix-timestamp-main">
-          <div class="timestamp-label">Current UTC time as a Unix timestamp</div>
-          <div class="timestamp-value" id="timestamp"></div>
-          <div class="timestamp-desc">
-            <span id="readable"></span>
-          </div>
-        </div>
-
-        <hr class="thick">
-
-        <div class="footer">
-          <div><a href="../home">← Back to VIBELAND</a></div>
-          <div>© 1999 VIBELAND - All Rights Reserved</div>
-        </div>
-      </div>
-    </div>
+<div class="unix-timestamp-main">
+  <div class="timestamp-label">Current UTC time as a Unix timestamp</div>
+  <div class="timestamp-value" id="timestamp"></div>
+  <div class="timestamp-desc">
+    <span id="readable"></span>
   </div>
+</div>
 
-  <script>
-    function updateTimestamp() {
-      const now = new Date();
-      const unix = Math.floor(now.getTime() / 1000);
-      document.getElementById("timestamp").textContent = unix;
-      document.getElementById("readable").textContent = now.toISOString().replace("T", " ").replace(/\.\d+Z$/, " UTC");
-    }
-    // Re-run just after each whole second so the display never lags or skips a second
-    function tick() {
-      updateTimestamp();
-      setTimeout(tick, 1000 - (Date.now() % 1000));
-    }
-    tick();
-  </script>
-</body>
-</html>
+<hr class="thick">
+
+<script>
+  function updateTimestamp() {
+    const now = new Date();
+    const unix = Math.floor(now.getTime() / 1000);
+    document.getElementById("timestamp").textContent = unix;
+    document.getElementById("readable").textContent = now.toISOString().replace("T", " ").replace(/\.\d+Z$/, " UTC");
+  }
+  // Re-run just after each whole second so the display never lags or skips a second
+  function tick() {
+    updateTimestamp();
+    setTimeout(tick, 1000 - (Date.now() % 1000));
+  }
+  tick();
+</script>
