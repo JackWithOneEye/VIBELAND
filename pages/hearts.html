@@ -1184,9 +1184,12 @@
     askClaude(p, turnPrompt(p, legal, canYield)).catch(err => llmFailed(p, err, g)).then(async text => {
       if (g !== gen) return;
       const reply = readReply(p, text);
-      if (canYield && /^y/i.test(reply.move) && reply.say) {
+      if (canYield && /^y/i.test(reply.move)) {
         talk.show(players[p], "", reply.thought, reply.whisper);
-        if (!(await proposeYield(p, reply.say)) && g === gen) claudePlay(p);
+        if (reply.whisper) events.push({ type: "remark", p, whisper: reply.whisper });
+        // Without a reason it is no request: Claude plays a card instead, no longer offered to give up this hand.
+        if (!reply.say) players[p].asked = true;
+        if ((!reply.say || !(await proposeYield(p, reply.say))) && g === gen) claudePlay(p);
         return;
       }
       talk.show(players[p], reply.say, reply.thought, reply.whisper);

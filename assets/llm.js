@@ -504,7 +504,8 @@ const LLM = (() => {
 
   let dialog = null;
 
-  // The dialog, emptied and open. Escape runs onEscape, or does nothing without it.
+  // The dialog, emptied and open until closeDialog(). Escape runs onEscape, or does nothing without it.
+  // Browsers close a dialog on a second Escape in a row even when cancel is prevented, so it reopens then.
   function openDialog(onEscape) {
     if (!dialog) {
       dialog = document.createElement("dialog");
@@ -513,12 +514,21 @@ const LLM = (() => {
         e.preventDefault();
         if (dialog.onEscape) dialog.onEscape();
       });
+      dialog.addEventListener("close", () => {
+        if (dialog.keep) dialog.showModal();
+      });
       document.body.append(dialog);
     }
     dialog.onEscape = onEscape;
+    dialog.keep = true;
     dialog.replaceChildren();
     if (!dialog.open) dialog.showModal();
     return dialog;
+  }
+
+  function closeDialog() {
+    dialog.keep = false;
+    dialog.close();
   }
 
   function element(tag, text, cls) {
@@ -559,7 +569,7 @@ const LLM = (() => {
       ok.addEventListener("click", () => done(reason.value.trim()));
       back.addEventListener("click", () => done(""));
       function done(text) {
-        d.close();
+        closeDialog();
         resolve(text);
       }
       const row = element("div", "", "vote-buttons");
@@ -635,12 +645,14 @@ const LLM = (() => {
     d.append(row);
     close.focus();
     await new Promise(resolve => close.addEventListener("click", resolve));
-    d.close();
+    closeDialog();
     return {passed: passed, votes: votes};
   }
 
   // A vote reply: "M: agree" (or yes) agrees, anything else says no; the C line is the comment.
+  // No reply at all (the request failed) agrees, as the classic opponents do, so a timeout cannot veto the vote.
   function readVote(text) {
+    if (!text) return {yes: true, comment: ""};
     const parts = replyParts(text);
     return {yes: /^(agree|yes)\b/i.test(replyLine(parts, "M")), comment: replyLine(parts, "C")};
   }
@@ -661,7 +673,8 @@ const LLM = (() => {
   function votePrompt(proposer, reason, ifAgreed, situation) {
     return "Vote: " + nameFor(proposer) + " wants to give up. Their reason: \"" + reason + "\"\n" +
       "If everyone agrees: " + ifAgreed + " If anyone refuses, the game goes on as before.\n" + situation + "\n" +
-      "Reply with T (your thought), M: agree or M: play on, and C (your comment on the vote, or -).";
+      "Reply with T (your thought), M: agree or M: play on, and C (your comment on the vote, or -). " +
+      "A P line is not read here: answer private remarks on your next turn.";
   }
 
   // A finished vote {proposer, reason, votes, passed} for viewer's "Since last".

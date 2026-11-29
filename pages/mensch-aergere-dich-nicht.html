@@ -706,7 +706,7 @@
       "M: option number, Y to ask to give up (see Giving up), or - when there are no options",
       "C: what you say to the table, or - to say nothing",
       "",
-      "2. \"React: ...\" tells you what just happened: the game starts, your piece was knocked off, someone finished or gave up, or the game is over. Reply with:",
+      "2. \"React: ...\" tells you what just happened: the game starts, your piece was knocked off, someone finished, or the game is over. Reply with:",
       "C: what you say to the table, or - to say nothing",
       "",
       "3. \"Vote: ...\": see Giving up.",
@@ -776,7 +776,9 @@
     if (verified !== undefined) startGame(color, verified);
   }
 
+  // "" once Claude is gone, so ze classic opponent takes over.
   async function askClaude(p, prompt) {
+    if (!llm) return "";
     const text = await LLM.ask(llm, p, prompt, llmAbort.signal);
     p.seen = events.length;
     return text;
@@ -808,15 +810,20 @@
       const choice = reply.move.toUpperCase();
       const say = reply.say;
       const whisper = reply.whisper;
-      if (choice === "Y" && canYield && say) {
+      if (choice === "Y" && canYield) {
         talk.show(p, "", reply.thought, whisper);
         if (whisper) events.push({p: p, remark: true, whisper: whisper});
-        if (!(await proposeYield(p, say)) && id === gameId) claudeTurn(p);
+        // Vizout a reason it is no request: Claude moves instead, and may ask again only later.
+        if (!say) p.wait = 6;
+        if ((!say || !(await proposeYield(p, say))) && id === gameId) claudeTurn(p);
         return;
       }
       talk.show(p, say, reply.thought, whisper);
       if (!options.length) {
-        Object.assign(events[events.length - 1], {say: say, whisper: whisper});
+        // Ze remark goes vith ze failed roll, or on its own after a vote.
+        const last = events[events.length - 1];
+        if (!last.vote) Object.assign(last, {say: say, whisper: whisper});
+        else if (say || whisper) events.push({p: p, remark: true, say: say, whisper: whisper});
         later(nextTurn, 400);
         return;
       }
@@ -873,7 +880,7 @@
     const before = phase;
     phase = "busy";
     rollBtn.disabled = true;
-    p.wait = 5;
+    p.wait = 6;
     setStatus((p.human ? "You vant" : p.name + " vants") + " to give up – ze others vote …");
     render();
     const ifAgreed = q => who(q, p) + (q === p ? " leave" : " leaves") + " the game: their pieces leave the board and they finish behind everyone, " +
@@ -895,7 +902,7 @@
     return result.passed;
   }
 
-  // You may ask to give up on your own turn, saying vhy, and again five of your turns after asking.
+  // You may ask to give up on your own turn, saying vhy, and again after five more of your turns.
   function canGiveUp() {
     const p = players[current];
     return (phase === "roll" || phase === "move") && p && p.human && !p.wait;
@@ -991,7 +998,7 @@
       pieces: [HOME_POS, HOME_POS, HOME_POS, HOME_POS],
       finished: false,
       moving: null,
-      wait: 0, // own turns before zis player may ask to give up again
+      wait: 0, // own turns, counting ze current one, before zis player may ask to give up again
       history: [], // ze last few prompts and answers of zis player's Claude conversation
       seen: 0, // events already reported to zis player
       say: "", // last remark to everyone

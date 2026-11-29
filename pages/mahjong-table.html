@@ -877,7 +877,9 @@
     if (verified !== undefined) startGame(verified);
   }
 
+  // "" once Claude is gone, so the classic opponent takes over.
   async function askClaude(p, prompt) {
+    if (!llm) return "";
     const text = await LLM.ask(llm, p, prompt, llmAbort.signal);
     p.seen = events.length;
     return text;
@@ -904,9 +906,12 @@
     askClaude(p, turnPrompt(p, options, canYield)).catch(err => llmFailed(p, err, id)).then(async text => {
       if (id !== gameId) return;
       const reply = readReply(p, text);
-      if (canYield && /^y/i.test(reply.move) && reply.say) {
+      if (canYield && /^y/i.test(reply.move)) {
         talk.show(p, "", reply.thought, reply.whisper);
-        if (!(await proposeYield(p, reply.say)) && id === gameId) claudeDiscard(p);
+        if (reply.whisper) events.push({type: "remark", p: p, whisper: reply.whisper});
+        // Without a reason it is no request: Claude discards instead, no longer offered to give up this hand.
+        if (!reply.say) p.asked = true;
+        if ((!reply.say || !(await proposeYield(p, reply.say))) && id === gameId) claudeDiscard(p);
         return;
       }
       talk.show(p, reply.say, reply.thought, reply.whisper);
