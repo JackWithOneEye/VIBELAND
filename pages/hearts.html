@@ -346,6 +346,11 @@
       margin-bottom: 12px;
     }
 
+    .modal.setup p.home-link {
+      margin: 10px 0 0;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
     /* What a player last said, next to their seat */
     .bubble {
       position: absolute;
@@ -438,6 +443,7 @@
 
 <div class="controls-row">
   <button id="newGameBtn">New Game</button>
+  <button id="yieldBtn" class="give-up" title="End the game as its loser, if all the others agree">🏳️ Give up</button>
   &nbsp; Deal #<span id="seedText"></span> &middot; first to 100 points ends the game, lowest score wins
   <div id="comment-row" hidden>
     <input type="text" id="comment" maxlength="100" placeholder="💬 Say something with your next card (optional)" aria-label="Comment for your next move (optional)">
@@ -497,6 +503,7 @@
       <small>No key = the classic opponents. The key stays only in this tab's memory and goes directly to Anthropic.</small>
     </div>
     <button id="startBtn">Sit down and deal!</button>
+    <p class="home-link"><a href="/home">← Back to VIBELAND</a></p>
   </div>
 </div>
 
@@ -528,7 +535,7 @@
     home: ["Doris", "Gary", "Priya"],
     occasion: "a lunch-break card game in an office break room in 1999",
     whispers: "warn someone that the Queen is coming their way, suggest teaming up against the leader (the one with the fewest points), tease someone you know, " +
-      "a quiet tip for the newcomer, say you think someone is shooting the moon",
+      "a quiet tip for someone who seems unsure, say you think someone is shooting the moon",
     example: (a, b) => ({ to: `"${a}, you always do that" or "Nice duck, ${b}"`, about: `"${a} is being reckless"` }),
     language: "Speak English."
   };
@@ -597,7 +604,8 @@
       passed: null, // {cards, to} this hand
       got: null, // {cards, from} this hand
       say: "", // last remark to everyone
-      whisper: null // last private remark
+      whisper: null, // last private remark
+      asked: false // asked to give up this hand
     }));
   }
 
@@ -666,7 +674,7 @@
     trickWinner = -1;
     voids = [0, 1, 2, 3].map(() => new Set());
     playedIds = new Set();
-    players.forEach(P => Object.assign(P, { passed: null, got: null, say: "", whisper: null }));
+    players.forEach(P => Object.assign(P, { passed: null, got: null, say: "", whisper: null, asked: false }));
     events.push({ type: "hand", no: handNumber + 1 });
     hideModal();
     phase = "deal";
@@ -1003,7 +1011,7 @@
         "good for you, bad for them. Taking the Qs yourself is the worst thing that can happen to you in a hand.",
       "- Someone who collects most of the hearts and the Qs in one hand may be shooting the moon; taking one heart yourself stops them.",
       "",
-      "You get three kinds of messages. They contain:",
+      "You get four kinds of messages. They contain:",
       `Since last: what happened since your last message, in order: "${order[1]} 4c" = ${order[1]} played the 4c, "→ ${order[3]} took trick 3 (+2)", quoted remarks. ` +
         "\"(to you privately: ...)\" is something only you heard.",
       "Points: this hand/total for everyone, and who is ahead and behind. Out: the cards the others still hold between them. Voids: suits a player has shown they no longer have.",
@@ -1022,6 +1030,9 @@
       "3. \"React: ...\" tells you what just happened. Reply with:",
       "C: what you say to the table, or - to say nothing",
       "",
+      "4. \"Vote: ...\": see Giving up.",
+      "",
+      ...LLM.yieldPrompt(false, "Each player may ask once per hand."),
       ...LLM.talkPrompt(CAST, P, players.filter(Q => Q !== P))
     ].join("\n");
   }
@@ -1031,6 +1042,7 @@
     const name = e.p === undefined ? "" : cap(who(viewer, e.p));
     const quote = LLM.heard(e, players[viewer], own);
     if (e.type === "remark") return own || !quote ? "" : name + ":" + quote;
+    if (e.type === "vote") return LLM.voteText(players[viewer], e);
     if (e.type === "game") return "A new game starts";
     if (e.type === "hand") return "Hand " + e.no + " dealt";
     if (e.type === "play") return name + " " + code(e.card) + quote;
@@ -1088,11 +1100,12 @@
     return `ducks: ${cap(name)}'s ${code(best.card)} ` + (beatable ? "is highest so far" + plus : "takes it" + (pts ? `, +${pts} to ${name}` : ""));
   }
 
-  function turnPrompt(p, legal) {
+  function turnPrompt(p, legal, canYield) {
     const now = trick.length ? trick.map(t => who(p, t.player) + " " + code(t.card)).join(", ") : "you lead";
     return `Your turn, trick ${trickNumber + 1}/13\n` + situation(p) + "\n" +
       "Trick: " + now + "\n" +
-      "Options: " + legal.map((c, i) => `${i + 1}) ${code(c)}` + (playNote(p, c) ? " " + playNote(p, c) : "")).join(", ");
+      "Options: " + legal.map((c, i) => `${i + 1}) ${code(c)}` + (playNote(p, c) ? " " + playNote(p, c) : "")).join(", ") +
+      (canYield ? ", Y) give up (if all the others agree)" : "");
   }
 
   function openingCause(q) {
@@ -1162,13 +1175,20 @@
     });
   }
 
+  // After a vote that did not pass, Claude is asked for its card again.
   function claudePlay(p) {
     const g = gen;
     const legal = legalCards(p);
+    const canYield = mayYield(p);
     render();
-    askClaude(p, turnPrompt(p, legal)).catch(err => llmFailed(p, err, g)).then(text => {
+    askClaude(p, turnPrompt(p, legal, canYield)).catch(err => llmFailed(p, err, g)).then(async text => {
       if (g !== gen) return;
       const reply = readReply(p, text);
+      if (canYield && /^y/i.test(reply.move) && reply.say) {
+        talk.show(players[p], "", reply.thought, reply.whisper);
+        if (!(await proposeYield(p, reply.say)) && g === gen) claudePlay(p);
+        return;
+      }
       talk.show(players[p], reply.say, reply.thought, reply.whisper);
       const id = cardsIn(reply.move)[0];
       let card = legal[parseInt(reply.move, 10) - 1] || legal.find(c => c.id === id);
@@ -1197,6 +1217,64 @@
       events.push({ type: "remark", p: q, say, whisper });
     });
     render();
+  }
+
+  // ---- Giving up ----
+
+  // p may ask to give up on their own turn, once per hand.
+  function canAskYield(p) {
+    return phase === "play" && turn === p && !animating && !players[p].asked;
+  }
+
+  // Claude is offered to give up only when it has the most points of all.
+  function mayYield(p) {
+    const now = totals.map((t, q) => t + handPoints[q]);
+    return canAskYield(p) && now.every((v, q) => q === p || v < now[p]);
+  }
+
+  async function humanYield() {
+    if (!canAskYield(0)) return;
+    const reason = await LLM.askYield(false);
+    if (reason && canAskYield(0)) proposeYield(0, reason);
+  }
+
+  // p asks the others to let them give up, for reason. Resolves to whether everyone agreed, which ends the game.
+  // The classic opponents always agree.
+  async function proposeYield(p, reason) {
+    const g = gen;
+    const P = players[p];
+    P.asked = true;
+    talking = `${p ? nameOf(p) + " wants" : "You want"} to give up – the others vote…`;
+    render();
+    const ifAgreed = q => `the game ends now and ${who(q, p)} loses. ` +
+      `The others are ranked by their totals before this hand (fewer is better): ${around(q).filter(r => r !== p).map(r => who(q, r) + " " + totals[r]).join(", ")}.`;
+    const vote = Q => llm
+      ? askClaude(Q.seat, LLM.votePrompt(P, reason, ifAgreed(Q.seat), situation(Q.seat))).catch(err => llmFailed(Q.seat, err, g))
+      : Promise.resolve("M: agree");
+    const result = await LLM.yieldVote({ proposer: P, reason, voters: players.filter(Q => Q !== P), ask: vote, log });
+    if (g !== gen) return false;
+    talking = "";
+    events.push({ type: "vote", proposer: P, reason, votes: result.votes, passed: result.passed });
+    if (result.passed) yieldEnd(p);
+    else render();
+    return result.passed;
+  }
+
+  // Everyone agreed that p gives up: p loses, and the fewest points before this hand win among the others.
+  function yieldEnd(p) {
+    phase = "gameover";
+    talk.enable(false);
+    render();
+    const names = players.map(P => P.name);
+    const best = Math.min(...totals.filter((_, q) => q !== p));
+    const winners = names.filter((_, q) => q !== p && totals[q] === best);
+    let rows = "<tr><th></th><th>Total</th></tr>";
+    names.forEach((name, q) => { rows += `<tr><td>${esc(name)}${q === p ? " 🏳️" : ""}</td><td>${q === p ? "gave up" : totals[q]}</td></tr>`; });
+    const title = p === 0 ? "You gave up" : totals[0] === best ? "You win!" : "Game over";
+    const text = `${p === 0 ? "You give up" : names[p] + " gives up"} and ${p === 0 ? "lose" : "loses"} the game. ` +
+      `${winners.join(", ").replace(/, ([^,]*)$/, " and $1")} ${winners.length > 1 ? "share the win" : winners[0] === "You" ? "win" : "wins"} with ${best} points.`;
+    log("🏳️ " + text);
+    showModal(title, text, rows, "Play Again", () => newGame(randomSeed()));
   }
 
   // ---- Animation ----
@@ -1448,6 +1526,7 @@
     const passBtn = document.getElementById("passBtn");
     passBtn.style.display = phase === "pass" ? "block" : "none";
     passBtn.disabled = selected.length !== 3;
+    document.getElementById("yieldBtn").disabled = !canAskYield(0);
     passBtn.textContent = `Pass ${selected.length}/3 cards ${PASS_NAMES[handNumber % 4]} to ${nameOf(passTarget(0))}`;
     document.getElementById("status").textContent = statusText();
 
@@ -1536,6 +1615,7 @@
   }
 
   document.getElementById("passBtn").addEventListener("click", doPass);
+  document.getElementById("yieldBtn").addEventListener("click", humanYield);
   startBtn.addEventListener("click", chooseSeat);
   document.getElementById("newGameBtn").addEventListener("click", () => {
     stopGame();

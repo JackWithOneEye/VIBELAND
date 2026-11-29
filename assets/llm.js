@@ -258,12 +258,12 @@ const LLM = (() => {
   }
 
   // What listener heard of a remark {say, whisper} for their prompt: ` "say"` unless own (they said it themselves),
-  // and ` (to you privately: "…")` or ` (to you and Gary privately: "…")` when the private remark was for them.
+  // and ` (to you privately: "…"; answer with P, …)` or ` (to you and Gary privately: …)` when the private remark was for them.
   function heard(remark, listener, own) {
     const whisper = remark.whisper;
     const others = whisper ? whisper.to.filter(q => q !== listener) : [];
     return (remark.say && !own ? " \"" + remark.say + "\"" : "") +
-      (whisper && whisper.to.includes(listener) ? " (to " + list(["you"].concat(others.map(nameFor))) + " privately: \"" + whisper.text + "\")" : "");
+      (whisper && whisper.to.includes(listener) ? " (to " + list(["you"].concat(others.map(nameFor))) + " privately: \"" + whisper.text + "\"; answer with P, not C, to keep it private)" : "");
   }
 
   // Lines for p's speech bubble, as elements of type tag: p's last remark to everyone, and p's last private remark
@@ -392,6 +392,9 @@ const LLM = (() => {
       "P: Name, Name: what you say to both of them, for example to plot together against someone else",
       "It can go to anyone at the table, whoever fits the moment: " + cast.whispers + ". Leave it out when you have nothing private to say.",
       "\"(to you and Name privately: ...)\" was heard only by you and Name, so you can answer both with a P line to the two of them.",
+      "Answer a private remark in private, with a P line to whoever said it (and the others who heard it). Everyone hears your C line, " +
+        "so don't answer the private remark there, and don't mention or hint at what was said – unless you deliberately want the table to know, " +
+        "for example to expose someone's offer. That is a move of its own, so only do it when it helps you.",
       "Private talks: the last private remarks you sent or heard, so you remember who agreed to what.",
       "Deals and alliances are part of the game. Whether you trust someone, keep a promise or turn on them is up to you, " +
         "as a real person would decide: remember who kept their word and who betrayed you.",
@@ -495,5 +498,180 @@ const LLM = (() => {
     return {show, seat, hide, enable, take, privateTalks};
   }
 
-  return {ask, verify, failed, logger, readReply, nameFor, heard, speech, standing, guest, castPicker, introPrompt, talkPrompt, tableTalk};
+  // ---- Giving up ----
+  // A player may give up and end the game as its loser, but only when every other player agrees: one no and play goes on.
+  // Whoever gives up says why, and every voter may comment on the vote. Both happen in a dialog over the page (table.css).
+
+  let dialog = null;
+
+  // The dialog, emptied and open. Escape runs onEscape, or does nothing without it.
+  function openDialog(onEscape) {
+    if (!dialog) {
+      dialog = document.createElement("dialog");
+      dialog.className = "vote-dialog";
+      dialog.addEventListener("cancel", e => {
+        e.preventDefault();
+        if (dialog.onEscape) dialog.onEscape();
+      });
+      document.body.append(dialog);
+    }
+    dialog.onEscape = onEscape;
+    dialog.replaceChildren();
+    if (!dialog.open) dialog.showModal();
+    return dialog;
+  }
+
+  function element(tag, text, cls) {
+    const el = document.createElement(tag);
+    if (text) el.textContent = text;
+    if (cls) el.className = cls;
+    return el;
+  }
+
+  // The reason field and its button, which stays disabled until something is typed.
+  function required(field, button) {
+    button.disabled = true;
+    field.addEventListener("input", () => button.disabled = !field.value.trim());
+  }
+
+  // What happens when everyone agrees that the player called name gives up, with s the verb ending ("" for you, "s" for
+  // anyone else). leaves: the player leaves the game and the others play on; otherwise the game ends.
+  function yieldEffect(name, s, leaves) {
+    return leaves ? name + " leave" + s + " the game and finish" + (s ? "es" : "") + " last, while the others play on"
+      : "the game ends now and " + name + " lose" + s;
+  }
+
+  // Asks the human whether and why they give up; leaves as in yieldEffect. Resolves to the reason,
+  // which everyone hears, or "" when they keep playing.
+  function askYield(leaves) {
+    return new Promise(resolve => {
+      const d = openDialog(() => done(""));
+      const reason = element("textarea");
+      reason.id = "yield-reason";
+      reason.rows = 3;
+      reason.maxLength = 200;
+      reason.placeholder = "Everyone hears it";
+      const label = element("label", "Why do you give up? (required)");
+      label.htmlFor = reason.id;
+      const ok = element("button", "🏳️ Ask the others");
+      const back = element("button", "Keep playing");
+      required(reason, ok);
+      ok.addEventListener("click", () => done(reason.value.trim()));
+      back.addEventListener("click", () => done(""));
+      function done(text) {
+        d.close();
+        resolve(text);
+      }
+      const row = element("div", "", "vote-buttons");
+      row.append(ok, back);
+      d.append(element("h3", "🏳️ Give up the game?"),
+        element("p", "If all the others agree, " + yieldEffect("you", "", leaves) + ". One no, and you play on."),
+        label, reason, row);
+      reason.focus();
+    });
+  }
+
+  // The vote on proposer giving up for reason. voters are the other players: the human among them answers in the dialog,
+  // the others through ask(q), which resolves to their reply (see readVote). Logs the vote, shows every vote once all are in,
+  // and resolves to {passed, votes: [{q, yes, comment}]} when the human closes the dialog. leaves as in yieldEffect. The reason and the comments
+  // become the players' say, so their speech bubbles show them once the game redraws.
+  async function yieldVote({proposer, reason, voters, ask, log, leaves}) {
+    const name = q => q.human ? "You" : q.name;
+    const effect = yieldEffect(proposer.human ? "you" : proposer.name, proposer.human ? "" : "s", leaves);
+    log("🏳️ " + name(proposer) + (proposer.human ? " ask" : " asks") + " the others to let " + (proposer.human ? "you" : "them") +
+      " give up: „" + reason + "“", "comment");
+    const d = openDialog();
+    const list = element("ul", "", "votes");
+    const waiting = element("p", "Waiting for the votes …", "vote-status");
+    d.append(element("h3", "🏳️ " + name(proposer) + (proposer.human ? " want" : " wants") + " to give up"),
+      element("p", "„" + reason + "“", "vote-reason"),
+      element("p", "If everyone agrees, " + effect + ". One no, and the game goes on as before."),
+      list);
+    const human = voters.find(q => q.human);
+    let mine = Promise.resolve();
+    if (human) {
+      mine = new Promise(resolve => {
+        const comment = element("input");
+        comment.type = "text";
+        comment.maxLength = 100;
+        comment.placeholder = "💬 Your comment on the vote (optional, everyone hears it)";
+        comment.setAttribute("aria-label", "Your comment on the vote (optional)");
+        const yes = element("button", "✓ Agree");
+        const no = element("button", "✗ No, play on");
+        const row = element("div", "", "vote-buttons");
+        row.append(yes, no);
+        const vote = agreed => {
+          comment.remove();
+          row.remove();
+          waiting.hidden = false;
+          resolve({yes: agreed, comment: comment.value.trim()});
+        };
+        yes.addEventListener("click", () => vote(true));
+        no.addEventListener("click", () => vote(false));
+        waiting.hidden = true;
+        d.append(comment, row);
+        comment.focus();
+      });
+    }
+    d.append(waiting);
+    const replies = await Promise.all(voters.map(q => q.human ? mine : ask(q).then(readVote)));
+    const votes = voters.map((q, i) => ({q: q, yes: replies[i].yes, comment: replies[i].comment}));
+    const passed = votes.every(v => v.yes);
+    Object.assign(proposer, {say: reason, whisper: null});
+    votes.forEach(v => {
+      if (v.comment) Object.assign(v.q, {say: v.comment, whisper: null});
+      const text = (v.yes ? "✓ " + name(v.q) + (v.q.human ? " agree" : " agrees") : "✗ " + name(v.q) + (v.q.human ? " say" : " says") + " no") +
+        (v.comment ? ": „" + v.comment + "“" : "");
+      list.append(element("li", text, v.yes ? "yes" : "no"));
+      log("🗳️ " + text, "comment");
+    });
+    const result = passed ? "Everyone agreed: " + effect + "." : "Not everyone agreed: the game goes on as before.";
+    log(result);
+    waiting.textContent = result;
+    waiting.className = "vote-status " + (passed ? "yes" : "no");
+    const close = element("button", passed && !leaves ? "End the game" : "Back to the table");
+    const row = element("div", "", "vote-buttons");
+    row.append(close);
+    d.append(row);
+    close.focus();
+    await new Promise(resolve => close.addEventListener("click", resolve));
+    d.close();
+    return {passed: passed, votes: votes};
+  }
+
+  // A vote reply: "M: agree" (or yes) agrees, anything else says no; the C line is the comment.
+  function readVote(text) {
+    const parts = replyParts(text);
+    return {yes: /^(agree|yes)\b/i.test(replyLine(parts, "M")), comment: replyLine(parts, "C")};
+  }
+
+  // What the system prompt says about giving up: leaves as in yieldEffect, limit says how often a player may ask.
+  function yieldPrompt(leaves, limit) {
+    return [
+      "Giving up: a player may ask to give up; if every other player agrees, " + yieldEffect("they", "", leaves) + ". One no and nothing changes. " + limit,
+      "When \"Y) give up\" is among your options, you may reply M: Y to ask the others to let you give up, and your C line must say why. " +
+        "Only do this when you are clearly losing and see no way back.",
+      "\"Vote: ...\" asks you to vote on someone giving up: M: agree lets them, M: play on refuses. " +
+        "Think about whether that helps you. Your C line is your comment on the vote, which everyone hears.",
+      ""
+    ];
+  }
+
+  // The "Vote: …" message on proposer giving up: ifAgreed says what happens then, situation is the game as the voter sees it.
+  function votePrompt(proposer, reason, ifAgreed, situation) {
+    return "Vote: " + nameFor(proposer) + " wants to give up. Their reason: \"" + reason + "\"\n" +
+      "If everyone agrees: " + ifAgreed + " If anyone refuses, the game goes on as before.\n" + situation + "\n" +
+      "Reply with T (your thought), M: agree or M: play on, and C (your comment on the vote, or -).";
+  }
+
+  // A finished vote {proposer, reason, votes, passed} for viewer's "Since last".
+  function voteText(viewer, e) {
+    const who = q => q === viewer ? "you" : nameFor(q);
+    return (e.proposer === viewer ? "You" : nameFor(e.proposer)) + " asked to give up (\"" + e.reason + "\"): " +
+      e.votes.map(v => who(v.q) + (v.yes ? " yes" : " no") + (v.comment ? " \"" + v.comment + "\"" : "")).join(", ") +
+      (e.passed ? " – everyone agreed" : " – refused, the game goes on as before");
+  }
+
+  return {ask, verify, failed, logger, readReply, nameFor, heard, speech, standing, guest, castPicker, introPrompt, talkPrompt, tableTalk,
+    askYield, yieldVote, yieldPrompt, votePrompt, voteText};
 })();

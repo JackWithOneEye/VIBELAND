@@ -178,3 +178,90 @@
   color: #606060;
   font-size: 11px;
 }
+
+/* Giving up: the button, which only works on your turn, and the dialogs from LLM.askYield() and LLM.yieldVote() */
+button.give-up:disabled {
+  color: #808080;
+  cursor: default;
+}
+
+.vote-dialog {
+  width: 380px;
+  max-width: calc(100vw - 40px);
+  padding: 14px 18px;
+  background: #FFFBEA;
+  border: 3px solid #333333;
+  box-shadow: 6px 6px 0 #333333;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 13px;
+  color: #000000;
+}
+
+.vote-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.vote-dialog h3 {
+  margin: 0 0 8px;
+  color: #000080;
+  font-family: 'Times New Roman', serif;
+  font-size: 18px;
+}
+
+.vote-dialog p {
+  margin: 0 0 8px;
+}
+
+.vote-dialog label {
+  display: block;
+  margin-bottom: 4px;
+  font-weight: bold;
+}
+
+.vote-dialog textarea,
+.vote-dialog input {
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 8px;
+  font-family: inherit;
+  font-size: 13px;
+}
+
+.vote-dialog .vote-reason {
+  font-style: italic;
+  color: #800080;
+}
+
+.vote-dialog .votes {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+}
+
+.vote-dialog .votes li {
+  margin-bottom: 3px;
+}
+
+.vote-dialog .yes {
+  color: #006400;
+}
+
+.vote-dialog .no {
+  color: #C00000;
+}
+
+.vote-dialog .vote-status {
+  font-weight: bold;
+}
+
+.vote-dialog .vote-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.vote-dialog button {
+  flex: 1;
+  padding: 6px 10px;
+  font-weight: bold;
+  cursor: pointer;
+}

@@ -466,6 +466,7 @@
     </div>
     <div class="buttons">
       <button id="tile-theme">Tiles</button>
+      <button id="give-up" class="give-up" hidden title="End the evening as its loser, if all the others agree">🏳️ Give up</button>
       <button id="new-game" hidden>New game</button>
     </div>
   </div>
@@ -516,7 +517,7 @@
     game: "mahjong",
     home: ["Auntie Mei", "Uncle Bao", "Jenny Lam"],
     occasion: "a friendly Friday mahjong evening",
-    whispers: "warn someone that a player is close to winning, tease someone you know, a quiet tip for the newcomer, " +
+    whispers: "warn someone that a player is close to winning, tease someone you know, a quiet tip for someone who seems unsure, " +
       "grumble about someone's lucky streak",
     example: (a, b) => ({to: "\"" + a + ", you always do that\" or \"Nice hand, " + b + "\"", about: "\"" + a + " is being greedy\""}),
     language: "Speak English."
@@ -534,6 +535,7 @@
   const setupEl = document.getElementById("setup");
   const startBtn = document.getElementById("start");
   const newGameBtn = document.getElementById("new-game");
+  const giveUpBtn = document.getElementById("give-up");
   const playerNameEl = document.getElementById("player-name");
   const playerRoleEl = document.getElementById("player-role");
   const talk = LLM.tableTalk({log: log, render: render, row: document.getElementById("comment-row")});
@@ -788,7 +790,7 @@
         "so discards get riskier late in a hand and when a player looks close (several open sets).",
       "- Mahjong and kongs from your own hand are declared for you whenever possible.",
       "",
-      "You get three kinds of messages. All contain:",
+      "You get four kinds of messages. All contain:",
       "Since last: what happened since your last message: \"Name discarded 5D\", \"Name pung 5D 5D 5D from Name\", \"Name kong E\", quoted remarks. " +
         "\"(to you privately: ...)\" is something only you heard.",
       "Table: each player's seat wind, score, open sets and discards, the tiles left in the wall, and who is ahead and behind. Your hand: your concealed tiles.",
@@ -807,6 +809,9 @@
       "3. \"React: ...\" tells you what just happened: the evening starts, a hand is over, or the evening is over. Reply with:",
       "C: what you say to the table, or - to say nothing",
       "",
+      "4. \"Vote: ...\": see Giving up.",
+      "",
+      ...LLM.yieldPrompt(false, "Each player may ask once per hand."),
       ...LLM.talkPrompt(CAST, p, others)
     ].join("\n");
   }
@@ -816,6 +821,7 @@
     const name = !e.p ? "" : own ? "You" : nameFor(e.p); // "hand" and "draw" events have no player
     const quote = LLM.heard(e, viewer, own);
     if (e.type === "remark") return own || !quote ? "" : name + ":" + quote;
+    if (e.type === "vote") return LLM.voteText(viewer, e);
     if (e.type === "hand") return "Hand " + e.no + " begins, " + who(viewer, e.dealer) + " deal" + (e.dealer === viewer ? "" : "s");
     if (e.type === "discard") return name + " discarded " + TILES[e.k].code + quote;
     if (e.type === "claim") return name + " " + e.meld + " " + codes(e.tiles) + " from " + who(viewer, e.from) + quote;
@@ -842,10 +848,11 @@
     return a.n ? "ready, wins on " + a.kinds.map(k => TILES[k].code).join(" ") + " (" + a.n + " left)" : "ready, but no winning tile is left";
   }
 
-  function turnPrompt(p, options) {
+  function turnPrompt(p, options, canYield) {
     return "Your turn\n" + situation(p) + "\n" +
       "Drew: " + (turnDrew ? TILES[drawn].code : "- (you just claimed a set)") + "\n" +
-      "Options:\n" + options.map((o, i) => (i + 1) + ") discard " + TILES[o.k].code + ": " + note(o)).join("\n");
+      "Options:\n" + options.map((o, i) => (i + 1) + ") discard " + TILES[o.k].code + ": " + note(o)).join("\n") +
+      (canYield ? "\nY) give up (if all the others agree)" : "");
   }
 
   function claimNote(q, o) {
@@ -888,13 +895,20 @@
     return "";
   }
 
+  // After a vote that did not pass, Claude is asked for its discard again.
   function claudeDiscard(p) {
     const options = discardOptions(p);
+    const canYield = mayYield(p);
     const id = gameId;
     setStatus(p.name + " is thinking … 🤖");
-    askClaude(p, turnPrompt(p, options)).catch(err => llmFailed(p, err, id)).then(text => {
+    askClaude(p, turnPrompt(p, options, canYield)).catch(err => llmFailed(p, err, id)).then(async text => {
       if (id !== gameId) return;
       const reply = readReply(p, text);
+      if (canYield && /^y/i.test(reply.move) && reply.say) {
+        talk.show(p, "", reply.thought, reply.whisper);
+        if (!(await proposeYield(p, reply.say)) && id === gameId) claudeDiscard(p);
+        return;
+      }
       talk.show(p, reply.say, reply.thought, reply.whisper);
       let o = options[parseInt(reply.move, 10) - 1];
       if (!o) {
@@ -934,6 +948,49 @@
       talk.show(q, say, "", whisper);
       events.push({type: "remark", p: q, say: say, whisper: whisper});
     });
+  }
+
+  // ---------- Giving up ----------
+
+  // p may ask to give up on their own turn, before discarding, once per hand. The classic opponents never ask.
+  function canAskYield(p) {
+    return phase === "discard" && current === p.seat && !p.asked;
+  }
+
+  // Claude is offered to give up only when it has the fewest points of all.
+  function mayYield(p) {
+    return players.every(q => q === p || q.score > p.score) && !p.asked;
+  }
+
+  async function humanYield() {
+    const me = players[0];
+    if (!canAskYield(me)) return;
+    const reason = await LLM.askYield(false);
+    if (reason && canAskYield(me)) proposeYield(me, reason);
+  }
+
+  // p asks the others to let them give up, for reason. Resolves to whether everyone agreed, which ends the evening.
+  // The classic opponents always agree.
+  async function proposeYield(p, reason) {
+    const id = gameId;
+    const status = statusEl.textContent;
+    p.asked = true;
+    setStatus((p.human ? "You want" : p.name + " wants") + " to give up – the others vote …");
+    render();
+    const ifAgreed = q => "the evening ends now and " + who(q, p) + " loses. The others are ranked by their scores as they are now. ";
+    const vote = q => llm
+      ? askClaude(q, LLM.votePrompt(p, reason, ifAgreed(q), situation(q))).catch(err => llmFailed(q, err, id))
+      : Promise.resolve("M: agree");
+    const result = await LLM.yieldVote({proposer: p, reason: reason, voters: players.filter(q => q !== p), ask: vote, log: log});
+    if (id !== gameId) return false;
+    events.push({type: "vote", proposer: p, reason: reason, votes: result.votes, passed: result.passed});
+    if (result.passed) {
+      endGame(p);
+    } else {
+      setStatus(status);
+      render();
+    }
+    return result.passed;
   }
 
   // ---------- Rendering ----------
@@ -1058,6 +1115,7 @@
     } else if (phase === "between") {
       acts.push({label: "Next hand ▶", run: nextHand});
     }
+    giveUpBtn.disabled = !players[0] || !canAskYield(players[0]);
     actionsEl.innerHTML = "";
     acts.forEach(a => {
       const btn = document.createElement("button");
@@ -1123,6 +1181,7 @@
     setupEl.hidden = true;
     playersPanelEl.hidden = false;
     newGameBtn.hidden = false;
+    giveUpBtn.hidden = false;
     log("A new evening at the Friday table! Four hands – you deal first.");
     if (llm) log("✓ Key verified – " + llm.name + " plays " + names.join(", ") + ". Good luck!");
     talk.seat(players.filter(p => !p.human), !!llm);
@@ -1147,6 +1206,7 @@
       p.hand = wall.splice(-13);
       p.melds = [];
       p.discards = [];
+      p.asked = false; // asked to give up this hand
     });
     reveal = false;
     lastDiscard = null;
@@ -1376,14 +1436,18 @@
     startHand();
   }
 
-  function endGame() {
+  // gaveUp is the player who gave up, who finishes last; the others rank by score.
+  function endGame(gaveUp) {
     phase = "over";
+    reveal = true;
     talk.enable(false);
-    const ranking = players.slice().sort((a, b) => b.score - a.score);
+    const ranking = players.filter(q => q !== gaveUp).sort((a, b) => b.score - a.score).concat(gaveUp || []);
     const place = ranking.indexOf(players[0]) + 1;
-    const text = place === 1 ? "🏆 You win the evening with " + players[0].score + " points! Congratulations!"
-      : "The evening is over – you finish " + ["", "first", "second", "third", "fourth"][place] + " with " + players[0].score + " points.";
-    log("Final scores: " + ranking.map(q => (q.human ? q.nick : q.name) + " " + q.score).join(", "));
+    const text = gaveUp && gaveUp.human ? "🏳️ You gave up – the evening is over, and you finish last."
+      : (gaveUp ? "🏳️ " + gaveUp.name + " gave up, so the evening is over. " : "") +
+        (place === 1 ? "🏆 You win the evening with " + players[0].score + " points! Congratulations!"
+          : "The evening is over – you finish " + ["", "first", "second", "third", "fourth"][place] + " with " + players[0].score + " points.");
+    log("Final scores: " + ranking.map(q => (q.human ? q.nick : q.name) + " " + (q === gaveUp ? "gave up" : q.score)).join(", "));
     log(text);
     setStatus(text);
     render();
@@ -1392,6 +1456,7 @@
   // ---------- Events ----------
 
   startBtn.addEventListener("click", chooseSeat);
+  giveUpBtn.addEventListener("click", humanYield);
 
   handEl.addEventListener("click", e => {
     const btn = e.target.closest("button[data-k]");
@@ -1411,6 +1476,7 @@
     setupEl.hidden = false;
     playersPanelEl.hidden = true;
     newGameBtn.hidden = true;
+    giveUpBtn.hidden = true;
     logEl.innerHTML = "";
     setStatus("Pull up a chair and sit down to start.");
     showPreview();

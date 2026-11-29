@@ -13,7 +13,7 @@
 - **Migrations**: migration/ directory - Sequential numbered migrations (001_initial_schema.js, etc.), run automatically on server start
 - **Frontend**: Vanilla HTML/CSS/JS with retro 90s styling theme
 - **Pages**: pages/ directory - One HTML file per page with inline CSS and JavaScript. A page starts with its `<head>` contents and holds only what goes inside the window; the server adds the doctype, styles.css, header, ticker and footer. Metas in its head: `heading`, `tagline`, `ticker`, optional `width` (`wide`/`extra-wide`) and `back` (footer link text), and `category` (`games`, `music`, `science`, `art`, `information`), `label` and optional `badge` (`llm`) for its home page link. Adding a file adds the page; restart the server to pick it up
-- **Assets**: assets/ directory - Shared styles.css and other resources; the games against Claude share characters.js (the people Claude plays, their links and how they relate to each game), llm.js (prompts, key check, seat picker, table talk, game log) and table.css
+- **Assets**: assets/ directory - Shared styles.css and other resources; the games against Claude share characters.js (the people Claude plays, their links and how they relate to each game), llm.js (prompts, key check, seat picker, table talk, game log, giving up and the vote on it) and table.css
 
 ## Code Style & Conventions
 

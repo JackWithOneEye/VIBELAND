@@ -343,6 +343,7 @@
       <ul id="log"></ul>
     </div>
 
+    <button id="give-up" class="give-up" hidden title="Take your pieces off ze board and end ze game as its loser">🏳️ Give up</button>
     <button id="new-game" hidden>Neues Spiel! (New game)</button>
   </div>
 </div>
@@ -426,6 +427,7 @@
   const playersPanelEl = document.getElementById("players-panel");
   const playersEl = document.getElementById("players");
   const newGameBtn = document.getElementById("new-game");
+  const giveUpBtn = document.getElementById("give-up");
   const playerNameEl = document.getElementById("player-name");
   const playerRoleEl = document.getElementById("player-role");
   const talk = LLM.tableTalk({log: log, render: render, row: document.getElementById("comment-row")});
@@ -657,6 +659,7 @@
     const name = own ? "You" : nameFor(e.p);
     const quote = LLM.heard(e, viewer, own);
     if (e.remark) return own || !quote ? "" : name + ":" + quote;
+    if (e.vote) return LLM.voteText(viewer, e);
     if (e.yielded) return name + " gave up";
     if (e.place) return name + " finished, Platz " + e.place;
     if (e.from === undefined) return name + " " + e.roll + ": no move" + quote;
@@ -682,14 +685,14 @@
       "- 4 pieces start in the house (H). A 6 brings one out onto your start field; you must do that, and you must clear your start field while pieces wait in the house.",
       "- 40 fields clockwise, then your goal fields G1–G4. The goal needs the exact count; no jumping over own pieces in the goal.",
       "- Landing on an opponent sends it back to its house. A 6 gives another roll. With no piece to move: three tries to roll a 6.",
-      "- First with all 4 pieces in the goal wins; the others play on for the places. A player may give up when it is hopeless; their pieces leave the board.",
+      "- First with all 4 pieces in the goal wins; the others play on for the places. A player who gives up (see Giving up) takes their pieces off the board.",
       "- Progress counts the fields a player's pieces have covered; whoever has the most is ahead. A knocked-off piece loses all its progress, " +
         "so knocking off the leader's pieces is how you hold them back, and having your own knocked off hurts most when they were far along.",
       "",
       "Field numbers are from YOUR view: 1 = your start field, 40 = last field before your goal. Opponents' pieces use your numbering too; \"goal\" = in their own goal.",
       "Opponents' start fields in your numbering: " + others.map(q => nameFor(q) + " " + fmtPos(p, q, 0)).join(", ") + ".",
       "",
-      "You get two kinds of messages. Both contain:",
+      "You get three kinds of messages. All contain:",
       "Since last: what happened since your last message: \"Name roll: from→to\", maybe \"hits X\", quoted remarks. " +
         "\"(to you privately: ...)\" is something only you heard.",
       "Board: every player's pieces. Progress: fields covered by each player, and who is ahead and behind. Knock-offs so far: who hit whom how often.",
@@ -697,15 +700,18 @@
       "1. \"Your turn\" adds Roll and Options: numbered moves with notes: hits X; goal; danger: who could hit you there next turn " +
         "(\"" + nameFor(others[0]) + " 3 behind\" = 3 fields behind, \"" + nameFor(others[0]) + "'s start\" = they can come out onto it); " +
         "safe; escapes = leaves a field in danger. " +
-        "\"none\" means you cannot move. \"Y) yield\" appears when giving up is allowed.",
+        "\"none\" means you cannot move.",
       "Reply with these lines:",
       "T: your strategic thought (nobody hears it), max 15 words",
-      "M: option number, or Y to give up (only when it is truly hopeless), or - when there are no options",
+      "M: option number, Y to ask to give up (see Giving up), or - when there are no options",
       "C: what you say to the table, or - to say nothing",
       "",
       "2. \"React: ...\" tells you what just happened: the game starts, your piece was knocked off, someone finished or gave up, or the game is over. Reply with:",
       "C: what you say to the table, or - to say nothing",
       "",
+      "3. \"Vote: ...\": see Giving up.",
+      "",
+      ...LLM.yieldPrompt(true, "After asking, a player must wait five of their own turns before asking again."),
       ...LLM.talkPrompt(CAST, p, others)
     ].join("\n");
   }
@@ -718,7 +724,7 @@
   // Since last, Board, Progress and Knock-offs, from p's view
   function situation(p) {
     const since = [];
-    const noMove = e => e.from === undefined && !e.place && !e.yielded && !e.remark;
+    const noMove = e => e.from === undefined && !e.place && !e.yielded && !e.remark && !e.vote;
     events.slice(p.seen).forEach((e, i, list) => {
       const prev = list[i - 1];
       // Merge failed tries in a row: "Heinz 2,5,1: no move"
@@ -752,17 +758,17 @@
     return "Your turn\n" + situation(p) + "\n" +
       "Roll: " + dice + "\n" +
       "Options:" + (options.length ? "\n" + options.map((m, i) => (i + 1) + ") " + describeMove(p, m)).join("\n") : " none") +
-      (canYield ? "\nY) yield" : "");
+      (canYield ? "\nY) give up (if all the others agree)" : "");
   }
 
   function reactPrompt(p, cause) {
     return "React: " + cause + "\n" + situation(p);
   }
 
-  // Giving up is only offered once someone is clearly ahead.
+  // Claude is offered to give up only once someone is clearly ahead, and not again for five of its turns after asking.
   function mayYield(p) {
     const inGoal = q => q.pieces.filter(pos => pos >= TRACK_LEN).length;
-    return players.some(q => q !== p && !q.yielded && inGoal(q) - inGoal(p) >= 2);
+    return !p.wait && players.some(q => q !== p && !q.yielded && inGoal(q) - inGoal(p) >= 2);
   }
 
   async function chooseColor(color) {
@@ -789,25 +795,26 @@
     return "";
   }
 
-  // A Claude player's own turn, also vhen it has only one move or none
+  // A Claude player's own turn, also vhen it has only one move or none. After a vote zat did not pass, it is asked again.
   function claudeTurn(p) {
     // Pieces in ze same place (only in ze house) make ze same move.
     const options = legal.filter((m, i) => legal.findIndex(o => o.from === m.from && o.to === m.to) === i);
     const canYield = mayYield(p);
     const id = gameId;
     setStatus(p.name + " is thinking … 🤖");
-    askClaude(p, turnPrompt(p, options, canYield)).catch(err => llmFailed(p, err, id)).then(text => {
+    askClaude(p, turnPrompt(p, options, canYield)).catch(err => llmFailed(p, err, id)).then(async text => {
       if (id !== gameId) return;
       const reply = readReply(p, text);
       const choice = reply.move.toUpperCase();
       const say = reply.say;
       const whisper = reply.whisper;
-      talk.show(p, say, reply.thought, whisper);
-      if (choice === "Y" && canYield) {
-        if (say || whisper) events.push({p: p, remark: true, say: say, whisper: whisper});
-        giveUp(p);
+      if (choice === "Y" && canYield && say) {
+        talk.show(p, "", reply.thought, whisper);
+        if (whisper) events.push({p: p, remark: true, whisper: whisper});
+        if (!(await proposeYield(p, say)) && id === gameId) claudeTurn(p);
         return;
       }
+      talk.show(p, say, reply.thought, whisper);
       if (!options.length) {
         Object.assign(events[events.length - 1], {say: say, whisper: whisper});
         later(nextTurn, 400);
@@ -846,17 +853,58 @@
     p.pieces = [];
     p.finished = true;
     p.yielded = true;
-    log(p.name + " gives up and takes all pieces off ze board.");
+    log(say(p, "You give up and take all your pieces off ze board.", "{name} gives up and takes all pieces off ze board."));
     events.push({p: p, yielded: true});
+    // Ze others play on; you vatch zem.
+    if (p.human) talk.hide();
     render();
     if (players.filter(q => !q.finished).length <= 1) {
       endGame();
       return;
     }
+    later(nextTurn, 500);
+  }
+
+  // p asks ze others to let zem give up, for reason. Vhen everyone agrees, p's pieces leave ze board and ze others play on.
+  // Resolves to vhezer everyone agreed. Ze classic opponents alvays agree.
+  async function proposeYield(p, reason) {
     const id = gameId;
-    reactions(players.filter(q => q !== p), () => nameFor(p) + " gave up; their pieces left the board").then(() => {
-      if (id === gameId) later(nextTurn, 500);
-    });
+    const status = statusEl.textContent;
+    const before = phase;
+    phase = "busy";
+    rollBtn.disabled = true;
+    p.wait = 5;
+    setStatus((p.human ? "You vant" : p.name + " vants") + " to give up – ze others vote …");
+    render();
+    const ifAgreed = q => who(q, p) + (q === p ? " leave" : " leaves") + " the game: their pieces leave the board and they finish behind everyone, " +
+      "while the rest play on for the places.";
+    const vote = q => llm
+      ? askClaude(q, LLM.votePrompt(p, reason, ifAgreed(q), situation(q))).catch(err => llmFailed(q, err, id))
+      : Promise.resolve("M: agree");
+    const result = await LLM.yieldVote({proposer: p, reason: reason, voters: players.filter(q => q !== p && !q.yielded), ask: vote, log: log, leaves: true});
+    if (id !== gameId) return false;
+    events.push({p: p, proposer: p, vote: true, reason: reason, votes: result.votes, passed: result.passed});
+    if (result.passed) {
+      giveUp(p);
+    } else {
+      phase = before;
+      rollBtn.disabled = !(p.human && phase === "roll");
+      setStatus(status);
+      render();
+    }
+    return result.passed;
+  }
+
+  // You may ask to give up on your own turn, saying vhy, and again five of your turns after asking.
+  function canGiveUp() {
+    const p = players[current];
+    return (phase === "roll" || phase === "move") && p && p.human && !p.wait;
+  }
+
+  async function humanGiveUp() {
+    if (!canGiveUp()) return;
+    const reason = await LLM.askYield(true);
+    if (reason && canGiveUp()) proposeYield(players[current], reason);
   }
 
   // ---------- Rendering ----------
@@ -883,6 +931,7 @@
       });
     }
     renderPlayers();
+    giveUpBtn.disabled = !canGiveUp();
   }
 
   function renderDice(value) {
@@ -942,6 +991,7 @@
       pieces: [HOME_POS, HOME_POS, HOME_POS, HOME_POS],
       finished: false,
       moving: null,
+      wait: 0, // own turns before zis player may ask to give up again
       history: [], // ze last few prompts and answers of zis player's Claude conversation
       seen: 0, // events already reported to zis player
       say: "", // last remark to everyone
@@ -955,6 +1005,7 @@
     setupEl.hidden = true;
     playersPanelEl.hidden = false;
     newGameBtn.hidden = false;
+    giveUpBtn.hidden = false;
     log("Neues Spiel! You are playing " + COLORS[humanColor].name + ". You begin, natürlich!");
     if (llm) log("✓ Key verified – " + llm.name + " plays " + players.filter(p => !p.human).map(p => p.name).join(", ") + ". Viel Glück!");
     talk.seat(players.filter(p => !p.human), !!llm);
@@ -1129,6 +1180,7 @@
     do {
       current = (current + 1) % players.length;
     } while (players[current].finished);
+    if (players[current].wait) players[current].wait--;
     startTurn();
   }
 
@@ -1142,9 +1194,11 @@
       placements.push(human);
     }
     const place = placements.indexOf(human) + 1;
-    const text = place === 1
-      ? "🏆 You have von! Herzlichen Glückwunsch!"
-      : "Ze game is over – you are on Platz " + place + ". Don't get angry, ja?";
+    const text = human.yielded
+      ? "🏳️ You gave up – ze game is over. Don't get angry, ja?"
+      : place === 1
+        ? "🏆 You have von! Herzlichen Glückwunsch!"
+        : "Ze game is over – you are on Platz " + place + ". Don't get angry, ja?";
     setStatus(text);
     log(text);
     render();
@@ -1166,6 +1220,8 @@
     btn.addEventListener("click", () => chooseColor(i));
     return btn;
   }));
+
+  giveUpBtn.addEventListener("click", humanGiveUp);
 
   rollBtn.addEventListener("click", () => {
     if (players[current] && players[current].human) roll();
@@ -1213,6 +1269,7 @@
     setupEl.hidden = false;
     playersPanelEl.hidden = true;
     newGameBtn.hidden = true;
+    giveUpBtn.hidden = true;
     logEl.innerHTML = "";
     setStatus("Choose a color to start ze game, ja?");
     showPreview();
