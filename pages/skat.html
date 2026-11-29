@@ -1,0 +1,889 @@
+<head>
+  <title>VIBELAND - Skat</title>
+  <meta name="heading" content="🍃 SKAT 🔔">
+  <meta name="tagline" content="~*~ Three friends, one Altenburg deck, international rules ~*~">
+  <meta name="ticker" content="★ WELCOME TO VIBELAND ★ EICHEL, GRÜN, HERZ, SCHELLEN ★ 18? 20? 22? ★ 61 AUGEN WIN ★ SCHNEIDER! SCHWARZ! ★">
+  <meta name="width" content="extra-wide">
+  <meta name="category" content="games">
+  <meta name="label" content="Skat">
+  <style type="text/css">
+    .skat-game {
+      font-family: Arial, Helvetica, sans-serif;
+      user-select: none;
+    }
+
+    .table {
+      position: relative;
+      width: 940px;
+      height: 520px;
+      margin: 0 auto;
+      background: radial-gradient(ellipse at center, #128a2e 0%, #006400 75%);
+      border: 6px ridge #8b5a2b;
+      box-sizing: border-box;
+      overflow: hidden;
+    }
+
+    /* Cards: the FreeCell face and back */
+    .card {
+      width: 68px;
+      height: 92px;
+      position: absolute;
+      border: 1px solid #000;
+      border-radius: 8px;
+      box-shadow: 3px 3px 6px rgba(0, 0, 0, 0.4);
+      background: white;
+      overflow: hidden;
+      box-sizing: border-box;
+      transition: top 120ms ease, filter 120ms ease;
+    }
+
+    /* Altenburg card back (faces: assets/german-cards.js) */
+    .card.face-down {
+      background:
+        repeating-linear-gradient(45deg, #f4e8c8 0 1px, transparent 1px 7px),
+        repeating-linear-gradient(-45deg, #f4e8c8 0 1px, transparent 1px 7px),
+        #8c1c13;
+      box-shadow: inset 0 0 0 3px #f4e8c8, inset 0 0 0 4px #5a3d1c, 3px 3px 6px rgba(0, 0, 0, 0.4);
+    }
+
+    .card-tag {
+      white-space: nowrap;
+      margin-right: 6px;
+      font-weight: bold;
+    }
+
+    .card.mini {
+      width: 30px;
+      height: 42px;
+      border-radius: 4px;
+      box-shadow: 1px 1px 3px rgba(0, 0, 0, 0.4);
+    }
+
+    .seat {
+      position: absolute;
+      width: 260px;
+      text-align: center;
+    }
+
+    .seat .mini-fan {
+      position: relative;
+      height: 42px;
+      margin: 4px auto 0;
+    }
+
+    .label {
+      display: inline-block;
+      background: #000080;
+      color: #fff;
+      font-size: 13px;
+      font-weight: bold;
+      padding: 3px 8px;
+      border: 2px outset #c0c0c0;
+      white-space: nowrap;
+    }
+
+    .label small {
+      font-weight: normal;
+    }
+
+    .label.turn {
+      background: #ffd54f;
+      color: #000;
+    }
+
+    .tag {
+      display: inline-block;
+      margin-left: 4px;
+      padding: 0 4px;
+      background: #c8102e;
+      color: #fff;
+      font-size: 11px;
+      border-radius: 3px;
+    }
+
+    .slot .card.winner {
+      box-shadow: 0 0 0 4px #ffd54f, 3px 3px 6px rgba(0, 0, 0, 0.4);
+    }
+
+    .status {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 344px;
+      text-align: center;
+      color: #ffff66;
+      font-weight: bold;
+      font-size: 15px;
+      text-shadow: 1px 1px 0 #000;
+      padding: 0 140px;
+    }
+
+    .game-info {
+      position: absolute;
+      left: 10px;
+      top: 10px;
+      width: 200px;
+      background: #ffffe0;
+      border: 2px inset #c0c0c0;
+      font-size: 12px;
+      padding: 6px 8px;
+      line-height: 1.5;
+    }
+
+    .bid-log {
+      position: absolute;
+      right: 10px;
+      top: 10px;
+      width: 190px;
+      max-height: 150px;
+      overflow-y: auto;
+      background: #ffffe0;
+      border: 2px inset #c0c0c0;
+      font-size: 12px;
+      padding: 6px 8px;
+    }
+
+    .bid-log ol {
+      margin: 0;
+      padding-left: 20px;
+    }
+
+    /* The player's own cards and controls, below the table and hidden between turns */
+    .tray {
+      width: 940px;
+      box-sizing: border-box;
+      margin: 8px auto 0;
+      min-height: 190px;
+      background: #004d00;
+      border: 6px ridge #8b5a2b;
+      padding: 10px 14px;
+      color: #fff;
+    }
+
+    .tray h3 {
+      margin: 0 0 8px;
+      color: #ffff66;
+      font-size: 16px;
+      text-shadow: 1px 1px 0 #000;
+    }
+
+    .cover {
+      text-align: center;
+      padding: 30px 0;
+    }
+
+    .cover p {
+      margin: 0 0 14px;
+      font-size: 16px;
+    }
+
+    .hand-row {
+      position: relative;
+      height: 112px;
+      margin: 0 auto;
+    }
+
+    .hand-row .card {
+      top: 16px;
+    }
+
+    .hand-row .card.playable {
+      cursor: pointer;
+    }
+
+    .hand-row .card.playable:hover {
+      top: 6px;
+    }
+
+    .hand-row .card.blocked {
+      filter: brightness(0.55);
+      cursor: not-allowed;
+    }
+
+    .hand-row .card.selected,
+    .hand-row .card.selected:hover {
+      top: 0;
+      box-shadow: 0 0 0 3px #ffd54f, 3px 3px 6px rgba(0, 0, 0, 0.4);
+    }
+
+    .controls-line {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: center;
+      margin-top: 6px;
+    }
+
+    .controls-line label {
+      color: #fff;
+      font-size: 13px;
+    }
+
+    .game-choice button.chosen {
+      background: #ffd54f;
+      border-style: inset;
+    }
+
+    .preview {
+      text-align: center;
+      font-size: 13px;
+      color: #c8f7c5;
+      margin-top: 6px;
+    }
+
+    .preview.warn {
+      color: #ffab91;
+    }
+
+    .error-line {
+      text-align: center;
+      color: #ff8a80;
+      font-weight: bold;
+      min-height: 18px;
+      margin-top: 4px;
+    }
+
+    .open-hand {
+      margin-bottom: 6px;
+    }
+
+    .open-hand .hand-row {
+      height: 96px;
+    }
+
+    .open-hand .hand-row .card {
+      top: 2px;
+    }
+
+    .below {
+      width: 940px;
+      margin: 14px auto 0;
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+    }
+
+    .sheet-panel {
+      flex: 1;
+      background: #fff;
+      border: 2px inset #c0c0c0;
+      padding: 8px;
+      font-size: 12px;
+      max-height: 420px;
+      overflow-y: auto;
+    }
+
+    .sheet-panel table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .sheet-panel th,
+    .sheet-panel td {
+      border: 1px solid #999;
+      padding: 2px 4px;
+      text-align: right;
+    }
+
+    .sheet-panel th {
+      background: #000080;
+      color: #fff;
+    }
+
+    .sheet-panel td.text {
+      text-align: left;
+    }
+
+    .sheet-panel tfoot td {
+      font-weight: bold;
+      background: #ffffcc;
+    }
+
+    .sheet-panel .neg {
+      color: #c8102e;
+    }
+
+    .panel-title {
+      font-weight: bold;
+      color: #000080;
+      margin-bottom: 6px;
+    }
+
+    .rules {
+      width: 300px;
+      background: #fff;
+      border: 2px inset #c0c0c0;
+      padding: 8px;
+      font-size: 12px;
+    }
+
+    .rules ul {
+      margin: 0;
+      padding-left: 18px;
+    }
+
+    .controls-row {
+      width: 940px;
+      margin: 8px auto 0;
+      font-size: 13px;
+    }
+
+    .overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 32, 0, 0.6);
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+
+    .modal {
+      background: #fff;
+      border: 4px groove #00a000;
+      border-radius: 10px;
+      padding: 20px 28px;
+      min-width: 380px;
+      max-width: 560px;
+      font-size: 14px;
+    }
+
+    .modal h2 {
+      margin-top: 0;
+      color: #006400;
+    }
+
+    .modal table {
+      border-collapse: collapse;
+      margin: 8px 0;
+    }
+
+    .modal td {
+      padding: 2px 10px 2px 0;
+    }
+
+    .setup-names label {
+      display: block;
+      margin: 6px 0;
+      color: #000;
+    }
+
+    .setup-names input {
+      width: 180px;
+    }
+  </style>
+</head>
+
+<div class="skat-game">
+  <div class="table" id="table">
+    <div class="game-info" id="gameInfo"></div>
+    <div class="bid-log" id="bidLog"></div>
+    <div class="seat" id="seat0" style="left:340px;top:400px"></div>
+    <div class="seat" id="seat1" style="left:10px;top:196px"></div>
+    <div class="seat" id="seat2" style="right:10px;top:196px"></div>
+    <div class="slot" id="slot0" style="position:absolute;left:436px;top:230px"></div>
+    <div class="slot" id="slot1" style="position:absolute;left:350px;top:150px"></div>
+    <div class="slot" id="slot2" style="position:absolute;left:522px;top:150px"></div>
+    <div id="skatPile" style="position:absolute;left:400px;top:170px"></div>
+    <div class="status" id="status"></div>
+  </div>
+
+  <div class="tray" id="tray"></div>
+
+  <div class="controls-row">
+    <button id="newListBtn">New List</button>
+    <button id="lastTrickBtn">Show last trick</button>
+    &nbsp; <span id="dealText"></span>
+  </div>
+
+  <div class="below">
+    <div class="sheet-panel">
+      <div class="panel-title">📋 Score sheet (extended Seeger-Fabian)</div>
+      <table id="sheet">
+        <thead id="sheetHead"></thead>
+        <tbody id="sheetBody"></tbody>
+        <tfoot id="sheetFoot"></tfoot>
+      </table>
+    </div>
+    <div class="rules">
+      <div class="panel-title">📜 International Skat Order</div>
+      <ul id="rules">
+        <li>Three at the table: forehand sits left of the dealer, then middlehand; the dealer plays as rearhand.</li>
+        <li>Middlehand bids to forehand, then rearhand bids to whoever is left. All pass: the cards are thrown in.</li>
+        <li>Suits: {♣} Eichel (acorns), {♠} Grün (leaves), {♥} Herz (hearts), {♦} Schellen (bells). U is the Unter, O the Ober, A the Daus.</li>
+        <li>Trumps: the Unter {♣}U {♠}U {♥}U {♦}U, then A 10 K O 9 8 7 of the trump suit. Grand: Unter only. Null: no trumps, A K O U 10 9 8 7.</li>
+        <li>Base values: {♦} 9, {♥} 10, {♠} 11, {♣} 12, Grand 24. Null 23, Hand 35, Ouvert 46, Ouvert Hand 59.</li>
+        <li>Game value = base × (tops + game + hand + schneider + announcements + ouvert).</li>
+        <li>61 card points win; 90 is schneider, all tricks schwarz. Lost games count double; a game below the bid is overbid.</li>
+        <li>List: +50 per won game, −50 per lost game, and +40 to each other player when someone loses.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="setup" style="display:flex">
+  <div class="modal">
+    <h2>🍃 Skat for three</h2>
+    <p>Pass the device around: only the player whose turn it is sees their cards. Seats go clockwise from the bottom of the table, and player 1 deals first.</p>
+    <div class="setup-names">
+      <label>Player 1 (bottom) <input type="text" id="name0" maxlength="16" value="Anna"></label>
+      <label>Player 2 (left) <input type="text" id="name1" maxlength="16" value="Bernd"></label>
+      <label>Player 3 (right) <input type="text" id="name2" maxlength="16" value="Clara"></label>
+    </div>
+    <p><button id="startBtn">Shuffle up and deal!</button></p>
+  </div>
+</div>
+
+<div class="overlay" id="resultOverlay">
+  <div class="modal">
+    <h2 id="resultTitle"></h2>
+    <div id="resultBody"></div>
+    <p><button id="nextDealBtn">Next deal</button></p>
+  </div>
+</div>
+
+<hr class="thick">
+
+<script src="../assets/german-cards.js"></script>
+<script src="../assets/skat.js"></script>
+<script>
+  const SEAT_NAMES = ["bottom", "left", "right"];
+  const params = new URLSearchParams(location.search);
+  // ?seed=N replays a list: deal k of the list uses seed N + k.
+  let firstSeed = Number(params.get("seed")) || 1 + Math.floor(Math.random() * 999999);
+
+  let players = [];
+  let entries = []; // score sheet rows
+  let dealCount = 0;
+  let dealer = 0;
+  let hand = null;
+  let revealed = null; // seat whose cards the tray shows
+  let selected = [];   // cards picked to put in the skat
+  let choice = { type: "suit", trump: "♣", ouvert: false, schneider: false, schwarz: false };
+  let showLast = false;
+  let error = "";
+
+  const $ = id => document.getElementById(id);
+  const name = seat => players[seat];
+  const roleOf = seat => seat === hand.forehand ? "Forehand" : seat === hand.middlehand ? "Middlehand" : "Rearhand, dealer";
+
+  function escapeText(text) {
+    const div = document.createElement("div");
+    div.textContent = text;
+    return div.innerHTML;
+  }
+
+  function cardEl(card, cls = "") {
+    const div = document.createElement("div");
+    div.className = "card " + cls + (card ? "" : " face-down");
+    if (card) {
+      div.innerHTML = germanCardHTML(card);
+      div.dataset.card = card;
+    }
+    return div;
+  }
+
+  // ---- Flow ----
+
+  function startList() {
+    players = [0, 1, 2].map(i => $("name" + i).value.trim() || `Player ${i + 1}`);
+    entries = [];
+    dealCount = 0;
+    dealer = 0;
+    $("setup").style.display = "none";
+    deal();
+    renderSheet();
+  }
+
+  function deal() {
+    hand = Skat.newHand(dealer, firstSeed + dealCount);
+    revealed = null;
+    selected = [];
+    choice = { type: "suit", trump: "♣", ouvert: false, schneider: false, schwarz: false };
+    showLast = false;
+    error = "";
+    render();
+  }
+
+  // Runs one action through the rules engine; the engine refuses anything illegal.
+  function act(action) {
+    try {
+      Skat.act(hand, hand.actor, action);
+      error = "";
+    } catch (e) {
+      error = e.message;
+    }
+    if (action.type === "play") showLast = false;
+    if (hand.phase === "done") recordResult();
+    render();
+  }
+
+  function recordResult() {
+    const r = hand.result;
+    dealCount++;
+    entries.push(r.passedIn
+      ? { n: entries.length + 1, seed: hand.seed, dealer: hand.dealer, declarer: null, score: 0, gameText: "Passed in", bid: "", points: "" }
+      : {
+        n: entries.length + 1, seed: hand.seed, dealer: hand.dealer, declarer: hand.declarer, score: r.score,
+        gameText: Skat.gameName(hand.game) + (r.overbid ? " (overbid)" : r.conceded ? " (conceded)" : ""),
+        bid: hand.bid || "–", points: hand.game.type === "null" ? `${r.declarerTricks} tr.` : r.declarerPoints,
+      });
+    // The sheet only changes here and on a new list, so render() leaves it alone: it grows with every deal.
+    renderSheet();
+    showResult();
+  }
+
+  function showResult() {
+    const r = hand.result;
+    if (r.passedIn) {
+      $("resultTitle").textContent = "All passed — thrown in";
+      $("resultBody").innerHTML = `<p>Nobody bid, so the cards are thrown in. ${escapeText(name((hand.dealer + 1) % 3))} deals next.</p>`;
+    } else {
+      const d = escapeText(name(hand.declarer));
+      $("resultTitle").textContent = `${name(hand.declarer)} ${r.won ? "wins" : "loses"} ${Skat.gameName(hand.game)}`;
+      let rows = "";
+      if (hand.game.type === "null") {
+        rows += `<tr><td>Game value</td><td>${r.value}</td></tr>`;
+        rows += `<tr><td>Tricks taken by ${d}</td><td>${r.declarerTricks}</td></tr>`;
+      } else {
+        rows += `<tr><td>Card points</td><td>${d} ${r.declarerPoints} : ${120 - r.declarerPoints} defenders</td></tr>`;
+        rows += `<tr><td>Tricks</td><td>${r.declarerTricks} : ${r.defenderTricks}</td></tr>`;
+        rows += `<tr><td>Multipliers</td><td>${r.levels.map(([l, n]) => n === 1 && !/^With/.test(l) ? l : `${l} (${n})`).join(" + ")} = ${r.multiplier}</td></tr>`;
+        rows += `<tr><td>Game value</td><td>${r.multiplier} × ${r.base} = ${r.base * r.multiplier}${r.overbid ? ` — below the bid of ${hand.bid}: overbid, counts ${r.value}` : ""}</td></tr>`;
+      }
+      rows += `<tr><td>Bid</td><td>${hand.bid || "none (forehand played)"}</td></tr>`;
+      rows += `<tr><td>Skat</td><td><span id="resultSkat">${cardTags(hand.skat)}</span>${hand.pickedUp ? ` (picked up ${cardTags(hand.originalSkat)})` : ""}</td></tr>`;
+      rows += `<tr><td><b>Score</b></td><td><b id="resultScore">${r.score > 0 ? "+" : ""}${r.score}</b>${r.won ? "" : " (lost games count double)"}</td></tr>`;
+      $("resultBody").innerHTML = `<table>${rows}</table>`;
+    }
+    $("resultOverlay").style.display = "flex";
+  }
+
+  function nextDeal() {
+    $("resultOverlay").style.display = "none";
+    dealer = (dealer + 1) % 3;
+    deal();
+  }
+
+  // ---- Rendering ----
+
+  function render() {
+    renderSeats();
+    renderCenter();
+    renderInfo();
+    renderTray();
+    $("dealText").textContent = `Deal #${hand.seed} · list seed ${firstSeed} · ${entries.length} deal${entries.length === 1 ? "" : "s"} on the sheet`;
+    $("lastTrickBtn").disabled = !hand.tricks.length;
+    $("lastTrickBtn").textContent = showLast ? "Hide last trick" : "Show last trick";
+  }
+
+  function renderSeats() {
+    for (let seat = 0; seat < 3; seat++) {
+      const el = $("seat" + seat);
+      const tricks = hand.tricks.filter(t => t.winner === seat).length;
+      let tags = "";
+      if (seat === hand.declarer) tags += '<span class="tag">Declarer</span>';
+      el.innerHTML = `<div class="label ${hand.actor === seat ? "turn" : ""}" data-seat="${seat}">
+        ${escapeText(name(seat))} <small>· ${roleOf(seat)}${hand.phase === "play" ? ` · ${tricks} trick${tricks === 1 ? "" : "s"}` : ""}</small>${tags}</div>`;
+      const fan = document.createElement("div");
+      fan.className = "mini-fan";
+      const n = hand.hands[seat].length;
+      fan.style.width = (n ? 30 + (n - 1) * 9 : 0) + "px";
+      for (let i = 0; i < n; i++) {
+        const c = cardEl(null, "mini");
+        c.style.left = i * 9 + "px";
+        fan.appendChild(c);
+      }
+      el.appendChild(fan);
+    }
+  }
+
+  function renderCenter() {
+    for (let seat = 0; seat < 3; seat++) $("slot" + seat).innerHTML = "";
+    const last = hand.tricks[hand.tricks.length - 1];
+    // A finished trick stays on the table until the next card is led; "Show last trick" brings it back (ISkO 4.3.3).
+    const showingLast = last && (showLast || !hand.trick.length);
+    (showingLast ? last.plays : hand.trick).forEach(p => {
+      const c = cardEl(p.card);
+      if (showingLast && p.seat === last.winner) c.classList.add("winner");
+      $("slot" + p.seat).appendChild(c);
+    });
+    const pile = $("skatPile");
+    pile.innerHTML = "";
+    if (["bidding", "forehandDecides", "pickup"].includes(hand.phase)) {
+      [0, 1].forEach(i => {
+        const c = cardEl(null);
+        c.style.left = i * 74 + 30 + "px";
+        pile.appendChild(c);
+      });
+    }
+    $("status").textContent = statusText();
+  }
+
+  function statusText() {
+    const a = hand.auction;
+    switch (hand.phase) {
+      case "bidding":
+        return a.awaiting === "bid"
+          ? `${name(a.bidder)} (${roleOf(a.bidder)}) bids to ${name(a.listener)} (${roleOf(a.listener)})${hand.bid ? ` — ${hand.bid} is held` : ""}`
+          : `${name(a.bidder)} says ${hand.bid} — does ${name(a.listener)} hold?`;
+      case "forehandDecides":
+        return `Middlehand and rearhand passed. ${name(hand.forehand)} may play or throw the cards in.`;
+      case "pickup":
+      case "discard":
+      case "declare":
+        return `${name(hand.declarer)} won the bidding${hand.bid ? ` at ${hand.bid}` : ""} and is declaring.`;
+      case "play": {
+        const last = hand.tricks[hand.tricks.length - 1];
+        if (!hand.trick.length && last) {
+          const pts = last.plays.reduce((s, p) => s + Skat.points(p.card), 0);
+          return `${name(last.winner)} takes the trick (${pts} points). ${name(hand.actor)} leads.`;
+        }
+        return hand.trick.length ? `${name(hand.actor)} to play.` : `${name(hand.actor)} leads.`;
+      }
+      default:
+        return "";
+    }
+  }
+
+  function renderInfo() {
+    let html = `<b>Dealer:</b> ${escapeText(name(hand.dealer))}<br><b>Bid:</b> ${hand.bid || "–"}`;
+    if (hand.game) {
+      html += `<br><b>Game:</b> ${escapeText(Skat.gameName(hand.game))}<br><b>Declarer:</b> ${escapeText(name(hand.declarer))}`;
+      const d = hand.tricks.filter(t => t.winner === hand.declarer).length;
+      html += `<br><b>Tricks:</b> ${d} declarer · ${hand.tricks.length - d} defenders`;
+    }
+    $("gameInfo").innerHTML = html;
+    const log = hand.bidLog.map(b => `<li>${escapeText(name(b.seat))}: ${b.type === "bid" ? b.value : b.type === "hold" ? "yes" : b.type === "play" ? "plays" : "pass"}</li>`).join("");
+    $("bidLog").innerHTML = `<b>Bidding</b><ol>${log}</ol>`;
+    $("bidLog").scrollTop = $("bidLog").scrollHeight;
+  }
+
+  function renderTray() {
+    const tray = $("tray");
+    tray.innerHTML = "";
+    if (hand.game && hand.game.ouvert && hand.phase === "play") {
+      const open = document.createElement("div");
+      open.className = "open-hand";
+      open.innerHTML = `<h3>${escapeText(name(hand.declarer))} plays open:</h3>`;
+      open.appendChild(handRow(Skat.sortHand(hand.hands[hand.declarer], hand.game), () => "", null));
+      tray.appendChild(open);
+    }
+    if (hand.phase === "done") return;
+    const seat = hand.actor;
+    if (revealed !== seat) {
+      const cover = document.createElement("div");
+      cover.className = "cover";
+      cover.innerHTML = `<p>🙈 Pass the device to <b>${escapeText(name(seat))}</b> (${roleOf(seat)}, ${SEAT_NAMES[seat]}). Everyone else, look away!</p>`;
+      const btn = document.createElement("button");
+      btn.id = "revealBtn";
+      btn.textContent = `I'm ${name(seat)} — show my cards`;
+      btn.onclick = () => { revealed = seat; render(); };
+      cover.appendChild(btn);
+      tray.appendChild(cover);
+      return;
+    }
+    const title = document.createElement("h3");
+    title.textContent = `${name(seat)}'s cards (${roleOf(seat)})`;
+    tray.appendChild(title);
+    const sorted = Skat.sortHand(hand.hands[seat], hand.game);
+    if (hand.phase === "play") {
+      const legal = Skat.legalCards(hand.hands[seat], hand.trick, hand.game);
+      tray.appendChild(handRow(sorted, c => legal.includes(c) ? "playable" : "blocked", c => legal.includes(c) && act({ type: "play", card: c })));
+      if (seat === hand.declarer && hand.hands[seat].length >= 9) {
+        tray.appendChild(controls([button("concedeBtn", "Give up the game", () => {
+          if (confirm("Concede the game as lost?")) act({ type: "concede" });
+        })]));
+      }
+    } else if (hand.phase === "discard") {
+      tray.appendChild(handRow(sorted, c => "playable" + (selected.includes(c) ? " selected" : ""), c => {
+        selected = selected.includes(c) ? selected.filter(x => x !== c) : selected.length < 2 ? [...selected, c] : selected;
+        render();
+      }));
+    } else {
+      tray.appendChild(handRow(sorted, () => "", null));
+    }
+    tray.appendChild(phaseControls());
+    const err = document.createElement("div");
+    err.className = "error-line";
+    err.id = "errorLine";
+    err.textContent = error;
+    tray.appendChild(err);
+  }
+
+  function handRow(cards, cls, onClick) {
+    const row = document.createElement("div");
+    row.className = "hand-row";
+    const step = 56;
+    row.style.width = (cards.length ? 68 + (cards.length - 1) * step : 0) + "px";
+    cards.forEach((card, i) => {
+      const c = cardEl(card, cls(card));
+      c.style.left = i * step + "px";
+      if (onClick) c.onclick = () => onClick(card);
+      row.appendChild(c);
+    });
+    return row;
+  }
+
+  function button(id, text, onClick, disabled = false) {
+    const b = document.createElement("button");
+    b.id = id;
+    b.textContent = text;
+    b.onclick = onClick;
+    b.disabled = disabled;
+    return b;
+  }
+
+  function controls(items, cls = "") {
+    const div = document.createElement("div");
+    div.className = "controls-line " + cls;
+    items.forEach(i => div.appendChild(i));
+    return div;
+  }
+
+  function phaseControls() {
+    const a = hand.auction;
+    if (hand.phase === "bidding" && a.awaiting === "bid") {
+      const select = document.createElement("select");
+      select.id = "bidSelect";
+      Skat.BIDS.filter(v => v > hand.bid).forEach(v => select.add(new Option(String(v), String(v))));
+      const label = document.createElement("label");
+      label.textContent = `Bid to ${name(a.listener)}:`;
+      return controls([label, select, button("bidBtn", "Bid", () => act({ type: "bid", value: Number(select.value) })), button("passBtn", "Pass", () => act({ type: "pass" }))]);
+    }
+    if (hand.phase === "bidding") {
+      return controls([button("holdBtn", `Yes, I hold ${hand.bid}`, () => act({ type: "hold" })), button("passBtn", "Pass", () => act({ type: "pass" }))]);
+    }
+    if (hand.phase === "forehandDecides") {
+      return controls([button("playBtn", "Play a game", () => act({ type: "play" })), button("passBtn", "Pass (throw in)", () => act({ type: "pass" }))]);
+    }
+    if (hand.phase === "pickup") {
+      return controls([button("pickupBtn", "Pick up the skat", () => act({ type: "pickup" })), button("handBtn", "Play hand", () => act({ type: "hand" }))]);
+    }
+    if (hand.phase === "discard" || hand.phase === "declare") return declareControls();
+    return document.createElement("div");
+  }
+
+  function declareControls() {
+    const wrap = document.createElement("div");
+    const isHand = !hand.pickedUp;
+    const types = [...Skat.SUITS.map(s => ["suit", s, Skat.SUIT_NAMES[s]]), ["grand", null, "Grand"], ["null", null, "Null"]];
+    wrap.appendChild(controls(types.map(([type, trump, text]) => {
+      const b = button(`game-${type}${trump ? "-" + Skat.SUIT_NAMES[trump].toLowerCase() : ""}`, text, () => {
+        choice = { ...choice, type, trump };
+        render();
+      });
+      if (trump) b.innerHTML = `${germanSuitSVG(trump)} ${text}`;
+      if (choice.type === type && choice.trump === trump) b.className = "chosen";
+      return b;
+    }), "game-choice"));
+    const check = (key, text, enabled) => {
+      const label = document.createElement("label");
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.id = "opt-" + key;
+      box.checked = enabled && choice[key];
+      box.disabled = !enabled;
+      box.onchange = () => { choice = { ...choice, [key]: box.checked }; render(); };
+      label.append(box, " " + text);
+      return label;
+    };
+    const trumpGame = choice.type !== "null";
+    wrap.appendChild(controls([
+      check("ouvert", "Ouvert (open)", choice.type === "null" || isHand),
+      check("schneider", "Schneider announced", isHand && trumpGame && !choice.ouvert),
+      check("schwarz", "Schwarz announced", isHand && trumpGame && !choice.ouvert),
+    ]));
+    const game = gameChoice();
+    const preview = document.createElement("div");
+    preview.id = "preview";
+    preview.className = "preview";
+    const p = previewValue(game);
+    preview.textContent = p.text;
+    if (p.warn) preview.classList.add("warn");
+    wrap.appendChild(preview);
+    const label = hand.phase === "discard" ? "Bury the two cards and declare" : "Declare hand game";
+    wrap.appendChild(controls([button("declareBtn", label, declare, hand.phase === "discard" && selected.length !== 2)]));
+    return wrap;
+  }
+
+  function gameChoice() {
+    const ouvert = choice.ouvert && (choice.type === "null" || !hand.pickedUp);
+    const announce = !hand.pickedUp && choice.type !== "null" && !ouvert;
+    return { type: choice.type, trump: choice.trump, ouvert, schneider: announce && (choice.schneider || choice.schwarz), schwarz: announce && choice.schwarz };
+  }
+
+  // What the chosen game is worth if won at its announced level, from the cards the declarer can see.
+  function previewValue(g) {
+    const isHand = !hand.pickedUp;
+    const game = { ...g, hand: isHand };
+    if (game.type === "null") {
+      const v = Skat.nullValue(game);
+      return { text: `${Skat.gameName(game)} is worth ${v}${v < hand.bid ? ` — less than the bid of ${hand.bid}, so it cannot be declared` : ""}.`, warn: v < hand.bid };
+    }
+    // After a pickup the declarer holds all twelve cards that count for tops.
+    const tops = Skat.tops(hand.hands[hand.declarer], game);
+    const announcedSchneider = game.schneider || game.schwarz || game.ouvert;
+    const r = Skat.evaluate({
+      game: { ...game, schneider: game.schneider || game.ouvert, schwarz: game.schwarz || game.ouvert }, bid: 0, tops,
+      declarerPoints: announcedSchneider ? 90 : 61, declarerTricks: 1, defenderTricks: game.schwarz || game.ouvert ? 0 : 1, conceded: false,
+    });
+    let text = `${Skat.gameName({ ...game, schneider: game.schneider || game.ouvert, schwarz: game.schwarz || game.ouvert })}: ${tops.with ? "with" : "without"} ${tops.n} → ${r.multiplier} × ${r.base} = ${r.value}`;
+    if (isHand) text += " (the unseen skat can change the tops)";
+    if (r.value < hand.bid) text += ` — below the bid of ${hand.bid}: you need a higher level or the game is lost as overbid`;
+    return { text, warn: r.value < hand.bid };
+  }
+
+  function declare() {
+    const seat = hand.actor;
+    const game = gameChoice();
+    // Try the whole declaration on a copy first, so a refused game does not bury the cards.
+    try {
+      const trial = structuredClone(hand);
+      if (hand.phase === "discard") Skat.act(trial, seat, { type: "discard", cards: selected });
+      Skat.act(trial, seat, { type: "declare", game });
+    } catch (e) {
+      error = e.message;
+      render();
+      return;
+    }
+    if (hand.phase === "discard") Skat.act(hand, seat, { type: "discard", cards: selected });
+    selected = [];
+    act({ type: "declare", game });
+  }
+
+  function renderSheet() {
+    $("sheetHead").innerHTML = `<tr><th>#</th><th>Deal</th><th>Dealer</th><th>Declarer</th><th>Game</th><th>Bid</th><th>Pts</th><th>Score</th>${players.map(p => `<th>${escapeText(p)}</th>`).join("")}</tr>`;
+    const running = [0, 0, 0];
+    $("sheetBody").innerHTML = entries.map(e => {
+      if (e.declarer !== null) running[e.declarer] += e.score;
+      const cells = running.map((v, seat) => `<td class="${v < 0 ? "neg" : ""}">${e.declarer === seat ? `<b>${v}</b>` : v}</td>`).join("");
+      return `<tr data-n="${e.n}" data-score="${e.score}" data-declarer="${e.declarer ?? ""}"><td>${e.n}</td><td>${e.seed}</td><td class="text">${escapeText(name(e.dealer))}</td><td class="text">${e.declarer === null ? "–" : escapeText(name(e.declarer))}</td><td class="text">${escapeText(e.gameText)}</td><td>${e.bid}</td><td>${e.points}</td><td class="${e.score < 0 ? "neg" : ""}">${e.score > 0 ? "+" : ""}${e.score}</td>${cells}</tr>`;
+    }).join("");
+    const t = Skat.totals(entries);
+    const pad = '<td colspan="7" class="text">';
+    $("sheetFoot").innerHTML = `
+      <tr>${pad}Game points</td><td></td>${t.map(x => `<td>${x.gamePoints}</td>`).join("")}</tr>
+      <tr>${pad}Won / lost games (±50 each)</td><td></td>${t.map(x => `<td>${x.won} / ${x.lost}</td>`).join("")}</tr>
+      <tr>${pad}Games lost by others (+40 each)</td><td></td>${t.map(x => `<td>${x.othersLost}</td>`).join("")}</tr>
+      <tr id="totalsRow">${pad}Total</td><td></td>${t.map(x => `<td class="total">${x.total}</td>`).join("")}</tr>`;
+  }
+
+  // Cards in text, such as the skat in the result: suit sign and German rank, with the engine's card in data-card.
+  function cardTags(cards) {
+    return cards.map(c => `<span class="card-tag" data-card="${c}">${germanSuitSVG(Skat.suitOf(c))}${GERMAN_RANKS[Skat.rankOf(c)]}</span>`).join("");
+  }
+
+  $("rules").innerHTML = $("rules").innerHTML.replace(/\{(.)\}/g, (_, s) => germanSuitSVG(s));
+
+  $("startBtn").onclick = startList;
+  $("nextDealBtn").onclick = nextDeal;
+  $("newListBtn").onclick = () => {
+    if (!entries.length || confirm("Start a new list? The score sheet will be cleared.")) {
+      firstSeed = 1 + Math.floor(Math.random() * 999999);
+      $("setup").style.display = "flex";
+    }
+  };
+  $("lastTrickBtn").onclick = () => { showLast = !showLast; render(); };
+</script>
