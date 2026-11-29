@@ -2,9 +2,12 @@
   <title>Battleship - VIBELAND</title>
   <meta name="heading" content="⚓ BATTLESHIP ⚓">
   <meta name="tagline" content="~*~ Sink the Enemy Fleet! ~*~">
-  <meta name="ticker" content="★ WELCOME TO VIBELAND ★ ENGAGE IN NAVAL WARFARE ★ CHOOSE YOUR AI DIFFICULTY ★">
+  <meta name="ticker" content="★ WELCOME TO VIBELAND ★ ENGAGE IN NAVAL WARFARE ★ FACE THE ADMIRAL OR THE CLASSIC AI ★">
+  <meta name="width" content="wide">
   <meta name="category" content="games">
   <meta name="label" content="Battleship">
+  <meta name="badge" content="llm">
+  <link rel="stylesheet" type="text/css" href="../assets/table.css">
   <style>
     /* Battleship page styles aligned to VIBELAND retro theme */
     .boards {
@@ -27,23 +30,31 @@
       margin-bottom: 8px;
     }
 
+    /* A header row of letters A-J and a column of numbers 1-10 around the 10x10 grid */
     .board {
       display: grid;
-      grid-template-columns: repeat(10, 30px);
-      grid-template-rows: repeat(10, 30px);
+      grid-template-columns: 20px repeat(10, 30px);
+      grid-template-rows: 20px repeat(10, 30px);
       gap: 2px;
       background: #ffffff;
-      border: 2px inset #c0c0c0;
       margin-bottom: 8px;
+    }
+
+    .coord {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: bold;
+      color: #000080;
     }
 
     .cell {
       width: 30px;
       height: 30px;
+      box-sizing: border-box;
       background: #ffffff;
-      /* brightest */
       border: 1px solid #808080;
-      /* darker border for contrast */
       display: flex;
       align-items: center;
       justify-content: center;
@@ -53,32 +64,31 @@
       color: #000000;
     }
 
+    .board.waiting .cell {
+      cursor: default;
+    }
+
     .cell.own {
       /* player's grid base */
       background: #e6e6e6;
-      /* clearly darker than base */
       cursor: default;
     }
 
     .cell.ship {
       /* reveal ships on player board */
       background: #bfbfbf;
-      /* significantly darker */
       border-color: #808080;
     }
 
     .cell.hit {
       background: #ff0000;
-      /* strong red */
       color: #ffffff;
       cursor: default;
       border-color: #800000;
-      /* darker red border */
     }
 
     .cell.miss {
       background: #ffffcc;
-      /* pale yellow for clear contrast */
       color: #000000;
       cursor: default;
       border-color: #c0c0c0;
@@ -90,61 +100,153 @@
       font-weight: bold;
     }
 
-    #controls {
-      margin-top: 16px;
-      text-align: center;
+    /* The opponent's last shot */
+    .cell.last {
+      outline: 3px solid #ff00ff;
+      outline-offset: -3px;
+    }
+
+    .below {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .below > .panel {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .llm-setup {
+      margin-bottom: 8px;
+      font-size: 12px;
+    }
+
+    #setup-row {
+      display: flex;
+      gap: 16px;
+    }
+
+    #setup-row > div {
+      flex: 1;
+      min-width: 0;
+    }
+
+    #start-btn,
+    #new-game {
+      width: 100%;
+    }
+
+    .opponent .say {
+      margin-top: 4px;
+      font-size: 13px;
+      font-style: italic;
+      color: #800080;
     }
 
     #message {
-      margin-top: 14px;
       min-height: 32px;
       font-size: 1.1em;
+      font-weight: bold;
       color: #000080;
-      background-color: #ffffff;
-      border: 2px inset #c0c0c0;
-      padding: 10px;
+      margin-bottom: 6px;
+    }
+
+    #log {
+      height: 150px;
+    }
+
+    #log li:first-child {
+      font-weight: bold;
     }
 
     select {
-      padding: 6px 8px;
+      padding: 2px 4px;
       border: 2px inset #c0c0c0;
       background-color: #ffffff;
       color: #000000;
-      font-family: "Times New Roman", serif;
     }
   </style>
 </head>
 
-<div class="instructions" id="ai-greeting"></div>
-
 <div class="boards">
-<div class="board-wrapper">
-<div class="board-label">Your Board</div>
-<div id="player-board" class="board"></div>
-</div>
-<div class="board-wrapper">
-<div class="board-label">Enemy Board</div>
-<div id="ai-board" class="board"></div>
-</div>
-</div>
-
-<div id="controls" class="controls">
-<label for="difficulty">AI Difficulty:</label>
-<select id="difficulty">
-<option value="easy">Easy</option>
-<option value="normal" selected>Normal</option>
-<option value="hard">Hard</option>
-</select>
-<button id="restart-btn">Restart Game</button>
+  <div class="board-wrapper">
+    <div class="board-label">Your Fleet</div>
+    <div id="player-board" class="board"></div>
+  </div>
+  <div class="board-wrapper">
+    <div class="board-label" id="enemy-label">Enemy Fleet</div>
+    <div id="ai-board" class="board"></div>
+  </div>
 </div>
 
-<div id="message"></div>
+<div class="below">
+  <div class="panel" id="setup">
+    <div id="setup-row">
+      <div>
+        <div class="llm-setup">
+          <label for="player-name">Your name:</label>
+          <input type="text" id="player-name" maxlength="20" autocomplete="nickname" required>
+          <label for="player-role">Who you are to your opponent:</label>
+          <textarea id="player-role" rows="2" maxlength="120" required></textarea>
+        </div>
+        <div class="llm-setup" id="cast"></div>
+      </div>
+      <div>
+        <div class="llm-setup">
+          <label for="api-key">🤖 Play against Claude? Enter your <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">Claude API key</a>:</label>
+          <input type="password" id="api-key" placeholder="sk-ant-…" autocomplete="off" spellcheck="false">
+          <div class="model-row">
+            <select id="llm-model" aria-label="Claude model">
+              <option value="claude-haiku-5-5">Haiku 5.5 (fast)</option>
+              <option value="claude-haiku-5-5:high">Haiku 5.5, high effort</option>
+              <option value="claude-sonnet-5-5">Sonnet 5.5 (clever)</option>
+              <option value="claude-sonnet-5-5:medium">Sonnet 5.5, medium effort</option>
+              <option value="claude-sonnet-5-5:low">Sonnet 5.5, low effort</option>
+            </select>
+            <label title="Claude thinks before every shot: smarter, but slower and pricier"><input type="checkbox" id="llm-thinking">🧠 Thinking</label>
+          </div>
+          <div id="key-status" aria-live="polite"></div>
+          <small>No key = the classic AI. The key stays only in this tab's memory and goes directly to Anthropic.</small>
+        </div>
+        <div class="llm-setup">
+          <label for="difficulty">Classic AI difficulty:</label>
+          <select id="difficulty">
+            <option value="easy">Easy</option>
+            <option value="normal" selected>Normal</option>
+            <option value="hard">Hard</option>
+          </select>
+        </div>
+        <button id="start-btn">⚓ Battle stations!</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel opponent" id="game-panel" hidden>
+    <div id="message" aria-live="polite"></div>
+    <div class="panel-title" id="opponent-name"></div>
+    <div id="bubble"></div>
+    <div id="comment-row" hidden>
+      <input type="text" id="comment" maxlength="100" placeholder="💬 Say something with your next shot (optional)" aria-label="Comment for your next shot (optional)">
+      <span class="comment-to" role="group" aria-label="Who hears your comment privately"></span>
+    </div>
+    <button id="new-game">New Game</button>
+  </div>
+
+  <div class="panel" id="log-panel" hidden>
+    <div class="panel-title">Ship's log</div>
+    <ul id="log"></ul>
+  </div>
+</div>
 
 <hr class="thick">
 
+<script src="../assets/characters.js"></script>
+<script src="../assets/llm.js"></script>
 <script>
   // Game constants
   const SIZE = 10;
+  const COLS = "ABCDEFGHIJ";
   const SHIPS = [
     {name: "Carrier", size: 5},
     {name: "Battleship", size: 4},
@@ -153,39 +255,91 @@
     {name: "Destroyer", size: 2}
   ];
   const DIRS = ["H", "V"];
+  // How each ship shows on the Claude opponent's own grid in its prompts
+  const SHIP_LETTERS = {Carrier: "C", Battleship: "B", Cruiser: "R", Submarine: "S", Destroyer: "D"};
+
+  // One opponent across the kitchen table; see assets/llm.js for what each part is for. The classic AI uses the
+  // chosen name too.
+  const CAST = {
+    game: "battleship",
+    home: ["Admiral Hamish"],
+    occasion: "a game of Battleship across the kitchen table",
+    whispers: "",
+    example: () => ({to: "\"Lucky shot\" or \"You won't find my carrier\"", about: "\"They got lucky\""}),
+    language: "Speak English, the way your character talks."
+  };
 
   // Game state
   let playerBoard, aiBoard;
   let playerShips, aiShips;
   let playerHits, aiHits;
   let aiMoves, aiTargetStack;
-  let aiProbabilityMap;
-  let currentPhase = "player_turn";
+  let currentPhase = "setup"; // setup | player_turn | ai_turn | game_over
   let gameOver = false;
   let aiDifficulty = "normal";
   let aiTurnTimer = null;
+  let gameId = 0;
+  let llm = null; // {key, model, name} while Claude plays the opponent
+  let llmAbort = new AbortController();
+  let me = null; // the human
+  let opponent = null; // the character across the table
+  let lastShot = null; // the opponent's last shot, [x, y]
+  let events = []; // shots and remarks, for the "Since last" part of the prompts
 
   // DOM
-  const playerBoardEl = document.getElementById('player-board');
-  const aiBoardEl = document.getElementById('ai-board');
-  const messageEl = document.getElementById('message');
-  const restartBtn = document.getElementById('restart-btn');
-  const difficultySelect = document.getElementById('difficulty');
-  const aiGreetingEl = document.getElementById('ai-greeting');
+  const playerBoardEl = document.getElementById("player-board");
+  const aiBoardEl = document.getElementById("ai-board");
+  const enemyLabelEl = document.getElementById("enemy-label");
+  const messageEl = document.getElementById("message");
+  const difficultySelect = document.getElementById("difficulty");
+  const setupEl = document.getElementById("setup");
+  const gamePanelEl = document.getElementById("game-panel");
+  const logPanelEl = document.getElementById("log-panel");
+  const opponentNameEl = document.getElementById("opponent-name");
+  const bubbleEl = document.getElementById("bubble");
+  const playerNameEl = document.getElementById("player-name");
+  const playerRoleEl = document.getElementById("player-role");
+  const logEl = document.getElementById("log");
+  const log = LLM.logger(logEl, true);
+  const talk = LLM.tableTalk({log: log, render: renderOpponent, row: document.getElementById("comment-row")});
+  const picker = LLM.castPicker(document.getElementById("cast"), CAST, ["Opponent:"]);
 
-  // AI respectful greetings
+  // What the classic AI says, by difficulty and event
   const aiGreetings = {
-    easy: "Hello, Captain! I'm your friendly AI opponent. I'll try my best to make this fun and fair for you.",
+    easy: "Hello, Captain! I'll try my best to make this fun and fair for you.",
     normal: "Greetings, Admiral. I will play with focus and honor. Good luck!",
     hard: "Salutations, worthy adversary. I am ready to give you a formidable challenge. May the best tactician win!"
+  };
+  const classicOwnShot = {
+    hit: () => "I have hit your ship.",
+    sunk: ship => "I have sunk your " + ship.name + ". Well played, Captain.",
+    miss: () => "My shot missed. Your turn!",
+    win: () => "Victory is mine this time. Thank you for an excellent game!"
+  };
+  const classicYourShot = {
+    hit: () => "A solid shot!",
+    sunk: () => "A fine display of tactics.",
+    miss: () => "No worries, that was a close one!",
+    win: () => "Congratulations, you are the superior tactician!"
   };
 
   // Helpers
   function makeBoard() {
     return Array.from({length: SIZE}, () => Array(SIZE).fill(null));
   }
-  function clone(obj) {
-    return JSON.parse(JSON.stringify(obj));
+  function coord(x, y) {
+    return COLS[x] + (y + 1);
+  }
+  // "E5", "e 5" or "E-10" at the start of text -> [x, y]
+  function parseCoord(text) {
+    const match = (text || "").trim().match(/^\**([A-J])\s*-?\s*(10|[1-9])(?!\d)/i);
+    return match ? [COLS.indexOf(match[1].toUpperCase()), Number(match[2]) - 1] : null;
+  }
+  function shipAt(ships, x, y) {
+    return ships.find(s => s.coords.some(([sx, sy]) => sx === x && sy === y));
+  }
+  function isSunk(ship) {
+    return ship.hits.length === ship.size;
   }
 
   // Ship placement (random)
@@ -200,8 +354,8 @@
         let y = Math.floor(Math.random() * SIZE);
         let coords = [];
         for (let i = 0; i < ship.size; i++) {
-          let nx = x + (dir === 'H' ? i : 0);
-          let ny = y + (dir === 'V' ? i : 0);
+          let nx = x + (dir === "H" ? i : 0);
+          let ny = y + (dir === "V" ? i : 0);
           if (nx >= SIZE || ny >= SIZE) break;
           coords.push([nx, ny]);
         }
@@ -230,46 +384,61 @@
   }
   function renderBoard(el, board, ships, isPlayer) {
     el.innerHTML = "";
+    el.classList.toggle("waiting", !isPlayer && currentPhase !== "player_turn");
+    const label = text => {
+      const div = document.createElement("div");
+      div.className = "coord";
+      div.textContent = text;
+      el.appendChild(div);
+    };
+    label("");
+    for (let x = 0; x < SIZE; x++) label(COLS[x]);
+    const shots = isPlayer ? playerHits : aiHits;
     for (let y = 0; y < SIZE; y++) {
+      label(y + 1);
       for (let x = 0; x < SIZE; x++) {
-        const cell = document.createElement('div');
-        cell.className = 'cell';
-        cell.dataset.x = x;
-        cell.dataset.y = y;
-        if (isPlayer) cell.classList.add('own');
+        const cell = document.createElement("div");
+        cell.className = "cell";
+        cell.title = coord(x, y);
+        if (isPlayer) cell.classList.add("own");
         // Show ships on player board
-        if (isPlayer && board[y][x] && !playerHits[y][x]) {
-          cell.classList.add('ship');
-        }
+        if (isPlayer && board[y][x] && !shots[y][x]) cell.classList.add("ship");
         // Show hits/misses
-        if (playerHits[y][x] && isPlayer) {
-          cell.classList.add(board[y][x] ? 'hit' : 'miss');
-          cell.textContent = board[y][x] ? '✕' : '•';
-        } else if (aiHits[y][x] && !isPlayer) {
-          cell.classList.add(board[y][x] ? 'hit' : 'miss');
-          cell.textContent = board[y][x] ? '✕' : '•';
+        if (shots[y][x]) {
+          cell.classList.add(board[y][x] ? "hit" : "miss");
+          cell.textContent = board[y][x] ? "✕" : "•";
         }
-        // Mark sunk ships' cells
-        let sunkShips = ships.filter(s => s.hits.length === s.size);
-        if (sunkShips.length) {
-          for (let s of sunkShips) {
-            for (let [sx, sy] of s.coords) {
-              if (x === sx && y === sy) cell.classList.add('sunk');
-            }
-          }
-        }
-        if (!isPlayer && !gameOver && !aiHits[y][x]) {
-          cell.addEventListener('click', () => handlePlayerShot(x, y));
+        const ship = board[y][x] && shipAt(ships, x, y);
+        if (ship && isSunk(ship)) cell.classList.add("sunk");
+        if (isPlayer && lastShot && lastShot[0] === x && lastShot[1] === y) cell.classList.add("last");
+        if (!isPlayer && !gameOver && !shots[y][x]) {
+          cell.addEventListener("click", () => handlePlayerShot(x, y));
         }
         el.appendChild(cell);
       }
     }
   }
 
-  // Game init/reset
-  function setupGame() {
-    // Cancel a pending AI shot so it cannot fire into the new game
-    clearTimeout(aiTurnTimer);
+  // The opponent's name and their last remark
+  function renderOpponent() {
+    if (!opponent) return;
+    opponentNameEl.textContent = opponent.name + (llm ? " 🤖" : "");
+    bubbleEl.replaceChildren(...LLM.speech(opponent, "div"));
+  }
+
+  function showMessage(msg) {
+    messageEl.textContent = msg;
+  }
+
+  // The classic AI says text in its bubble.
+  function classicSays(text) {
+    if (llm) return;
+    opponent.say = text;
+    renderOpponent();
+  }
+
+  // Fresh fleets for both sides; the enemy board waits until the game starts.
+  function setupBoards() {
     playerBoard = makeBoard();
     aiBoard = makeBoard();
     playerHits = makeBoard().map(row => row.map(_ => false));
@@ -280,18 +449,132 @@
     for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) aiMoves.push([x, y]);
     shuffle(aiMoves);
     aiTargetStack = [];
-    aiProbabilityMap = makeBoard().map(row => row.map(_ => 0));
-    currentPhase = "player_turn";
+    lastShot = null;
     gameOver = false;
-    aiDifficulty = difficultySelect.value;
-    aiGreetingEl.textContent = aiGreetings[aiDifficulty];
-    messageEl.textContent = "Your turn! Click the enemy board to fire.";
     renderBoards();
   }
 
-  // AI logic - three difficulty levels
-  function aiTurn() {
+  // Game init
+  async function start() {
+    const verified = await LLM.verify(CAST, setupEl);
+    if (verified !== undefined) startGame(verified);
+  }
+
+  function startGame(verifiedLlm) {
+    // Cancel a pending AI shot or Claude request so it cannot fire into the new game
+    clearTimeout(aiTurnTimer);
+    gameId++;
+    llmAbort.abort();
+    llmAbort = new AbortController();
+    llm = verifiedLlm;
+    events = [];
+    const guest = LLM.guest(playerNameEl, playerRoleEl);
+    me = {name: "You", human: true, nick: guest.nick, role: guest.role, say: "", whisper: null};
+    opponent = {name: picker.names()[0], human: false, history: [], seen: 0, say: "", whisper: null};
+    if (llm) opponent.system = systemPrompt();
+    aiDifficulty = difficultySelect.value;
+    currentPhase = "ai_turn";
+    setupBoards();
+    enemyLabelEl.textContent = opponent.name + "'s Fleet";
+    setupEl.hidden = true;
+    gamePanelEl.hidden = false;
+    logPanelEl.hidden = false;
+    logEl.innerHTML = "";
+    talk.seat([opponent], !!llm);
+    log("New game against " + opponent.name + ". You fire first!");
+    if (llm) log("✓ Key verified – " + llm.name + " plays " + opponent.name + ". Good luck!");
+    renderOpponent();
+    const id = gameId;
+    if (!llm) {
+      classicSays(aiGreetings[aiDifficulty]);
+      playerTurn();
+      return;
+    }
+    showMessage(opponent.name + " takes a seat across the table …");
+    react("The game is about to start; " + me.nick + " fires first. Say something before the first shot.").then(() => {
+      if (id === gameId) playerTurn();
+    });
+  }
+
+  function playerTurn() {
+    currentPhase = "player_turn";
+    renderBoards();
+    showMessage("Your turn! Click a square on " + opponent.name + "'s board to fire.");
+  }
+
+  // Player shot handler
+  function handlePlayerShot(x, y) {
+    if (currentPhase !== "player_turn" || gameOver) return;
+    if (aiHits[y][x]) return; // Already fired
+    aiHits[y][x] = true;
+    const remark = talk.take(me);
+    const ship = shipAt(aiShips, x, y);
+    let result = "miss";
+    if (ship) {
+      ship.hits.push([x, y]);
+      result = isSunk(ship) ? "sunk" : "hit";
+    }
+    events.push(Object.assign({p: me, x: x, y: y, result: result, ship: ship}, remark));
+    const text = "You fire at " + coord(x, y) + ": " +
+      {miss: "miss.", hit: "hit!", sunk: "you sank " + opponent.name + "'s " + (ship && ship.name) + "!"}[result];
+    log(text);
+    showMessage(text);
+    classicSays(classicYourShot[result](ship));
+    currentPhase = "ai_turn";
+    renderBoards();
+    if (checkWin(aiShips, aiHits)) {
+      endGame(me);
+      return;
+    }
+    const id = gameId;
+    if (llm) {
+      claudeTurn();
+    } else {
+      aiTurnTimer = setTimeout(() => {
+        if (id === gameId) fire(chooseClassicShot());
+      }, 900);
+    }
+  }
+
+  // The opponent fires at [x, y]; say and whisper are what they said with the shot.
+  function fire([x, y], say, whisper) {
     if (gameOver) return;
+    playerHits[y][x] = true;
+    lastShot = [x, y];
+    const ship = shipAt(playerShips, x, y);
+    let result = "miss";
+    if (ship) {
+      ship.hits.push([x, y]);
+      result = isSunk(ship) ? "sunk" : "hit";
+      // Add adjacent cells to target stack (but only if not already hit)
+      let adj = [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]].filter(([nx, ny]) =>
+        nx >= 0 && nx < SIZE && ny >= 0 && ny < SIZE && !playerHits[ny][nx]
+      );
+      shuffle(adj);
+      aiTargetStack.push(...adj);
+      // Drop target stack cells next to a sunk ship, unless they also border a hit on a ship still afloat
+      if (result === "sunk") {
+        const nextTo = ([tx, ty], cells) => cells.some(([hx, hy]) => Math.abs(tx - hx) + Math.abs(ty - hy) === 1);
+        const afloatHits = playerShips.filter(s => !isSunk(s)).flatMap(s => s.hits);
+        aiTargetStack = aiTargetStack.filter(t => !nextTo(t, ship.coords) || nextTo(t, afloatHits));
+      }
+    }
+    events.push({p: opponent, x: x, y: y, result: result, ship: ship, say: say, whisper: whisper});
+    const text = opponent.name + " fires at " + coord(x, y) + ": " +
+      {miss: "miss.", hit: "hit on your " + (ship && ship.name) + "!", sunk: "your " + (ship && ship.name) + " is sunk!"}[result];
+    log(text);
+    classicSays(classicOwnShot[result](ship));
+    if (checkWin(playerShips, playerHits)) {
+      renderBoards();
+      endGame(opponent);
+      return;
+    }
+    playerTurn();
+    showMessage(text + " Your turn!");
+  }
+
+  // The classic AI's next shot, by difficulty
+  function chooseClassicShot() {
     let shot;
     if (aiDifficulty === "easy") {
       // Random, never targets
@@ -299,92 +582,44 @@
         shot = aiMoves.pop();
       } while (shot && playerHits[shot[1]][shot[0]]);
     } else if (aiDifficulty === "normal") {
-      // Same as original: random then target after hit
-      if (aiTargetStack.length) {
-        shot = aiTargetStack.pop();
-        // Validate
-        while (shot && playerHits[shot[1]][shot[0]]) {
-          shot = aiTargetStack.pop();
-        }
-      }
+      // Random, then target the squares around a hit
+      shot = popTarget();
       if (!shot) {
         do {
           shot = aiMoves.pop();
         } while (shot && playerHits[shot[1]][shot[0]]);
       }
-    } else if (aiDifficulty === "hard") {
-      // Probability-based hunting, targets intelligently
+    } else {
       shot = chooseHardAIMove();
     }
-    if (!shot) return;
-    let [x, y] = shot;
-    playerHits[y][x] = true;
-    let hitShip = playerShips.find(s => s.coords.some(([sx, sy]) => sx === x && sy === y));
-    if (hitShip) {
-      hitShip.hits.push([x, y]);
-      // Easy: do nothing special
-      if (aiDifficulty === "normal" || aiDifficulty === "hard") {
-        // Add adjacent cells to target stack (but only if not already hit)
-        let adj = [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]].filter(([nx, ny]) =>
-          nx >= 0 && nx < SIZE && ny >= 0 && ny < SIZE && !playerHits[ny][nx]
-        );
-        shuffle(adj);
-        aiTargetStack.push(...adj);
-      }
-      respectfulAIMessage("hit", hitShip);
-      if (hitShip.hits.length === hitShip.size) {
-        respectfulAIMessage("sunk", hitShip);
-        // On hard, drop target stack cells next to this ship, unless they also border a hit on a ship still afloat
-        if (aiDifficulty === "hard") {
-          const nextTo = ([tx, ty], cells) => cells.some(([hx, hy]) => Math.abs(tx - hx) + Math.abs(ty - hy) === 1);
-          const afloatHits = playerShips.filter(s => s.hits.length < s.size).flatMap(s => s.hits);
-          aiTargetStack = aiTargetStack.filter(t => !nextTo(t, hitShip.coords) || nextTo(t, afloatHits));
-        }
-      }
-    } else {
-      respectfulAIMessage("miss");
-    }
-    renderBoards();
-    if (checkWin(playerShips, playerHits)) {
-      respectfulAIMessage("win");
-      gameOver = true;
-      currentPhase = "game_over";
-    } else {
-      currentPhase = "player_turn";
-    }
+    return shot;
   }
 
-  // Hard AI: Probability density algorithm
+  function popTarget() {
+    let shot = aiTargetStack.pop();
+    while (shot && playerHits[shot[1]][shot[0]]) shot = aiTargetStack.pop();
+    return shot;
+  }
+
+  // Hard AI: finish off a found ship, else probability density hunting
   function chooseHardAIMove() {
-    // If in target mode, finish off found ship
-    if (aiTargetStack.length) {
-      let shot = aiTargetStack.pop();
-      while (shot && playerHits[shot[1]][shot[0]]) {
-        shot = aiTargetStack.pop();
-      }
-      if (shot) return shot;
-    }
+    const target = popTarget();
+    if (target) return target;
     // Hunt mode: calculate probability of each cell containing a ship
     let prob = makeBoard().map(row => row.map(_ => 0));
-    let remaining = playerShips.filter(ship => ship.hits.length < ship.size).map(ship => ship.size);
-    // For each ship size
+    let remaining = playerShips.filter(ship => !isSunk(ship)).map(ship => ship.size);
+    const blocked = (x, y) => playerHits[y][x] && !isPlayerHitShip(x, y);
     for (let s of remaining) {
       // Horizontal
       for (let y = 0; y < SIZE; y++) for (let x = 0; x <= SIZE - s; x++) {
         let fits = true;
-        for (let i = 0; i < s; i++) {
-          if (playerHits[y][x + i] && !isPlayerHitShip(x + i, y)) {fits = false; break;}
-          if (playerHits[y][x + i] && isPlayerHitShip(x + i, y)) continue;
-        }
+        for (let i = 0; i < s; i++) if (blocked(x + i, y)) {fits = false; break;}
         if (fits) for (let i = 0; i < s; i++) if (!playerHits[y][x + i]) prob[y][x + i]++;
       }
       // Vertical
       for (let x = 0; x < SIZE; x++) for (let y = 0; y <= SIZE - s; y++) {
         let fits = true;
-        for (let i = 0; i < s; i++) {
-          if (playerHits[y + i][x] && !isPlayerHitShip(x, y + i)) {fits = false; break;}
-          if (playerHits[y + i][x] && isPlayerHitShip(x, y + i)) continue;
-        }
+        for (let i = 0; i < s; i++) if (blocked(x, y + i)) {fits = false; break;}
         if (fits) for (let i = 0; i < s; i++) if (!playerHits[y + i][x]) prob[y + i][x]++;
       }
     }
@@ -401,47 +636,160 @@
       }
     }
     // Break ties randomly; if all 0, pick random
-    if (candidates.length) {
-      shuffle(candidates);
-      return candidates[0];
-    } else {
-      // fallback to random
-      let moves = [];
-      for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) if (!playerHits[y][x]) moves.push([x, y]);
-      shuffle(moves);
-      return moves[0];
+    if (!candidates.length) {
+      for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) if (!playerHits[y][x]) candidates.push([x, y]);
     }
+    shuffle(candidates);
+    return candidates[0];
   }
   function isPlayerHitShip(x, y) {
-    return playerShips.some(s => s.coords.some(([sx, sy]) => sx === x && sy === y) && s.hits.some(([hx, hy]) => hx === x && hy === y));
+    const ship = shipAt(playerShips, x, y);
+    return !!ship && ship.hits.some(([hx, hy]) => hx === x && hy === y);
   }
 
-  // Player shot handler
-  function handlePlayerShot(x, y) {
-    if (currentPhase !== "player_turn" || gameOver) return;
-    if (aiHits[y][x]) return; // Already fired
-    aiHits[y][x] = true;
-    let hitShip = aiShips.find(s => s.coords.some(([sx, sy]) => sx === x && sy === y));
-    if (hitShip) {
-      hitShip.hits.push([x, y]);
-      respectfulPlayerMessage("hit", hitShip);
-      renderBoards();
-      if (hitShip.hits.length === hitShip.size) {
-        respectfulPlayerMessage("sunk", hitShip);
-      }
-      if (checkWin(aiShips, aiHits)) {
-        respectfulPlayerMessage("win");
-        gameOver = true;
-        currentPhase = "game_over";
-        renderBoards();
-        return;
-      }
-    } else {
-      respectfulPlayerMessage("miss");
+  // ---------- Claude opponent ----------
+
+  function systemPrompt() {
+    return [
+      "You are " + opponent.name + ", playing Battleship against " + me.nick + " across the kitchen table.",
+      ...LLM.introPrompt(CAST, opponent, [me], () => "your opponent"),
+      "",
+      "Rules (the game enforces them; you only choose where to fire):",
+      "- Each side has a hidden 10x10 grid: columns A–J from left to right, rows 1–10 from top to bottom.",
+      "- Each fleet: " + SHIPS.map(s => s.name + " (" + s.size + ")").join(", ") + ". Ships lie horizontally or vertically, " +
+        "placed at random; they never overlap but may touch.",
+      "- Players take turns firing one shot each. The shooter learns hit or miss, and which ship once it is sunk.",
+      "- Whoever sinks the whole enemy fleet first wins. " + me.nick + " fires first.",
+      "",
+      "You get two kinds of messages. Both contain:",
+      "Since last: what happened since your last message: the shots fired (\"Name fired at E5: miss\") and quoted remarks.",
+      "Your shots: your shots at " + me.nick + "'s grid, one row per line: . not fired yet, o miss, X hit on a ship still afloat, # sunk ship.",
+      "Open hits: hits on ships not sunk yet. A ship continues in a straight line from them, so fire next to them to finish it.",
+      "Your fleet: your own grid as " + me.nick + " fires at it: " +
+        Object.entries(SHIP_LETTERS).map(([name, letter]) => letter + " " + name).join(", ") +
+        " (undamaged parts), X hit on a ship still afloat, # sunk ship, o " + me.nick + "'s miss, . open water.",
+      "Fleets: which of " + me.nick + "'s ships are still afloat, and how your own ships are doing.",
+      "Only you know where your ships are and which of them a hit struck: " + me.nick + " learns a ship's name only when it sinks. " +
+        "Never name or hint at a damaged ship, and never give away where your ships are.",
+      "",
+      "1. \"Your turn\": reply with these lines:",
+      "T: your tactical thought (nobody hears it), max 15 words",
+      "M: the square you fire at, such as E5; it must be one you have not fired at yet",
+      "C: what you say to " + me.nick + ", or - to say nothing",
+      "",
+      "2. \"React: ...\" tells you what just happened: the game starts or is over. Reply with:",
+      "C: what you say to " + me.nick + ", or - to say nothing",
+      "",
+      ...LLM.talkPrompt(CAST, opponent, [me])
+    ].join("\n");
+  }
+
+  // A shot or remark as the opponent hears about it
+  function formatEvent(e) {
+    const own = e.p === opponent;
+    const quote = LLM.heard(e, opponent, own);
+    const name = own ? "You" : me.nick;
+    if (e.remark) return own || !quote ? "" : name + ":" + quote;
+    const result = e.result === "miss" ? "miss"
+      : e.result === "sunk" ? "sank " + (own ? "their " : "your ") + e.ship.name
+      : own ? "hit" : "hit your " + e.ship.name;
+    return name + " fired at " + coord(e.x, e.y) + ": " + result + quote;
+  }
+
+  // Since last, your shots, open hits and fleets, from the opponent's view
+  function situation() {
+    const since = events.slice(opponent.seen).map(formatEvent).filter(Boolean);
+    // A 10x10 grid with column letters and row numbers; cell(x, y) gives each square's symbol.
+    const grid = cell => ["   " + COLS.split("").join(" ")].concat(Array.from({length: SIZE}, (_, y) =>
+      String(y + 1).padStart(2) + " " + Array.from({length: SIZE}, (_, x) => cell(x, y)).join(" ")));
+    const open = [];
+    const target = grid((x, y) => {
+      const ship = playerHits[y][x] && shipAt(playerShips, x, y);
+      if (ship && !isSunk(ship)) open.push(coord(x, y));
+      return !playerHits[y][x] ? "." : !ship ? "o" : isSunk(ship) ? "#" : "X";
+    });
+    const own = grid((x, y) => {
+      const ship = shipAt(aiShips, x, y);
+      if (!ship) return aiHits[y][x] ? "o" : ".";
+      return isSunk(ship) ? "#" : aiHits[y][x] ? "X" : SHIP_LETTERS[ship.name];
+    });
+    const shots = board => board.flat().filter(Boolean).length;
+    const afloat = playerShips.filter(s => !isSunk(s)).map(s => s.name + " (" + s.size + ")");
+    const sunk = playerShips.filter(isSunk).map(s => s.name);
+    const yours = aiShips.map(s => s.name + " " + (isSunk(s) ? "sunk" : s.hits.length ? s.hits.length + "/" + s.size + " hit" : "untouched"));
+    return "Since last: " + (since.join("; ") || "-") + "\n" +
+      "Your shots (" + shots(playerHits) + " fired):\n" + target.join("\n") + "\n" +
+      "Open hits: " + (open.join(", ") || "none") + "\n" +
+      "Your fleet:\n" + own.join("\n") + "\n" +
+      "Fleets: " + me.nick + "'s afloat: " + afloat.join(", ") + (sunk.length ? "; sunk: " + sunk.join(", ") : "") +
+      ". Yours: " + yours.join(", ") + ". " + me.nick + " has fired " + shots(aiHits) + " shots.";
+  }
+
+  async function askClaude(prompt) {
+    const text = await LLM.ask(llm, opponent, prompt, llmAbort.signal);
+    opponent.seen = events.length;
+    return text;
+  }
+
+  function readReply(text) {
+    return LLM.readReply(opponent, text, [me]);
+  }
+
+  function llmFailed(err, id) {
+    if (id === gameId && LLM.failed(CAST, err, opponent.name, llm, log)) {
+      llm = null;
+      talk.hide();
+      renderOpponent();
     }
+    return "";
+  }
+
+  // Claude picks the square; a missing or repeated square falls back to the hard AI's choice.
+  function claudeTurn() {
+    const id = gameId;
+    showMessage(opponent.name + " is taking aim … 🤖");
+    askClaude("Your turn\n" + situation()).catch(err => llmFailed(err, id)).then(text => {
+      if (id !== gameId) return;
+      const reply = readReply(text);
+      talk.show(opponent, reply.say, reply.thought, reply.whisper);
+      let shot = parseCoord(reply.move);
+      if (!shot || playerHits[shot[1]][shot[0]]) {
+        if (text) log(opponent.name + " mumbles something confusing and fires by instinct.");
+        shot = chooseHardAIMove();
+      }
+      fire(shot, reply.say, reply.whisper);
+    });
+  }
+
+  // Claude says something about what just happened.
+  async function react(cause) {
+    if (!llm) return;
+    const id = gameId;
+    const text = await askClaude("React: " + cause + "\n" + situation()).catch(err => llmFailed(err, id));
+    if (id !== gameId) return;
+    const {say, whisper} = readReply(text);
+    if (!say && !whisper) return;
+    talk.show(opponent, say, "", whisper);
+    events.push({p: opponent, remark: true, say: say, whisper: whisper});
+  }
+
+  // ---------- Game over ----------
+
+  function endGame(winner) {
+    gameOver = true;
+    currentPhase = "game_over";
+    talk.hide();
     renderBoards();
-    currentPhase = "ai_turn";
-    aiTurnTimer = setTimeout(aiTurn, 900);
+    const text = winner === me
+      ? "🏆 You sank " + opponent.name + "'s whole fleet – victory!"
+      : "☠ " + opponent.name + " sank your whole fleet. Better luck next time!";
+    showMessage(text);
+    log(text);
+    if (!llm) {
+      classicSays((winner === me ? classicYourShot : classicOwnShot).win());
+      return;
+    }
+    react("The game is over: " + (winner === me ? me.nick + " sank your whole fleet and won." : "you sank " + me.nick + "'s whole fleet and won."));
   }
 
   // Win check
@@ -451,10 +799,6 @@
     );
   }
 
-  // UI
-  function showMessage(msg) {
-    messageEl.textContent = msg;
-  }
   function shuffle(arr) {
     for (let i = arr.length - 1; i > 0; i--) {
       let j = Math.floor(Math.random() * (i + 1));
@@ -462,40 +806,24 @@
     }
   }
 
-  // Respectful AI messages
-  function respectfulAIMessage(type, ship) {
-    if (type === "hit") {
-      showMessage("The AI respectfully reports: 'I have hit your ship.'");
-    } else if (type === "sunk") {
-      showMessage(`The AI says: 'I have sunk your ${ship.name}. Well played, Captain.'`);
-    } else if (type === "miss") {
-      showMessage("The AI reports: 'My shot missed. Your turn!'");
-    } else if (type === "win") {
-      showMessage("The AI congratulates you: 'Victory is mine this time. Thank you for an excellent game!'");
-    }
-  }
-  function respectfulPlayerMessage(type, ship) {
-    if (type === "hit") {
-      showMessage("You hit an enemy ship! The AI says: 'A solid shot!'");
-    } else if (type === "sunk") {
-      showMessage(`You sunk the enemy's ${ship.name}! The AI remarks: 'A fine display of tactics.'`);
-    } else if (type === "miss") {
-      showMessage("You missed. The AI: 'No worries, that was a close one!'");
-    } else if (type === "win") {
-      showMessage("You win! The AI bows: 'Congratulations, you are the superior tactician!'");
-    }
-  }
+  // ---------- Events ----------
 
-  // Difficulty change
-  difficultySelect.onchange = () => {
-    aiDifficulty = difficultySelect.value;
-    aiGreetingEl.textContent = aiGreetings[aiDifficulty];
-    setupGame();
-  };
+  document.getElementById("start-btn").addEventListener("click", start);
 
-  // Restart
-  restartBtn.onclick = setupGame;
+  // Back to the setup
+  document.getElementById("new-game").addEventListener("click", () => {
+    clearTimeout(aiTurnTimer);
+    gameId++;
+    llmAbort.abort();
+    llm = null;
+    talk.hide();
+    currentPhase = "setup";
+    setupEl.hidden = false;
+    gamePanelEl.hidden = true;
+    logPanelEl.hidden = true;
+    enemyLabelEl.textContent = "Enemy Fleet";
+    setupBoards();
+  });
 
-  // Start
-  setupGame();
+  setupBoards();
 </script>

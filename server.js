@@ -252,7 +252,7 @@ ${body}
 /** The home page, with each page linked under its category meta. */
 async function homeHTML() {
   const pages = await Promise.all(pageNames().map(async name => ({ name, page: await Bun.file(`./pages/${name}.html`).text() })));
-  const badge = '<span class="llm-badge" title="Play against three Claude opponents (LLM) – bring your own Claude API key">🤖 LLM</span>';
+  const badge = '<span class="llm-badge" title="Play against Claude opponents (LLM) – bring your own Claude API key">🤖 LLM</span>';
   return (await Bun.file("./index.html").text()).replace(/\{\{ (\w+) \}\}/g, (_, category) => pages
     .filter(({ page }) => meta(page, "category") === category)
     .map(({ name, page }) => `<strong><a href="${name}">${meta(page, "label")}</a></strong>` + (meta(page, "badge") === "llm" ? " " + badge : ""))

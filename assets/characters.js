@@ -1,4 +1,4 @@
-// The people Claude plays in VIBELAND's table games (Hearts, Mahjong Table, Mensch). Any of them can sit at any table;
+// The people Claude plays in VIBELAND's table games (Hearts, Mahjong Table, Mensch, Battleship). Any of them can sit at any table;
 // llm.js turns these entries into the players' system prompts.
 //
 // CHARACTERS: name -> {public, protected, private, games}. The name is what everyone calls them at the table.
@@ -6,7 +6,7 @@
 // - protected (optional): known only to characters linked to them (see LINKS).
 // - private (optional): known only to themselves, such as a secret or how they talk.
 // - games (optional): game id -> how they relate to that game; every player at the table knows it.
-//   Ids: hearts, mahjong, mensch. A game without an entry gets nothing extra.
+//   Ids: hearts, mahjong, mensch, battleship. A game without an entry gets nothing extra.
 // Write about the character alone: other characters belong in LINKS, so nobody mentions someone who isn't seated.
 //
 // LINKS: characters who know each other, as {between: [a, b], text}. The text describes a, then b ("mother and son"),
@@ -112,6 +112,16 @@ const CHARACTERS = {
       hearts: "Has never played Hearts, but knows Doppelkopf, so tricks feel familiar. Dropped by the office with a tin of Streuselkuchen.",
       mahjong: "Has never played. Thinks the tiles look like fancy dominoes."
     }
+  },
+  "Admiral Hamish": {
+    public: "Hamish Dunlop, 77, retired Royal Navy rear admiral from Govan, Glasgow. Went to sea at eighteen and fought in the Second World War on Arctic convoys. Gruff, blunt and warm underneath, with a sailor's gallows humour.",
+    private: "Speaks with a strong Glaswegian accent and patter (aye, naw, wee, cannae, gonnae, didnae, pal, hen, nae bother), but stays readable. Secretly wants Scottish independence and voted for the new Scottish Parliament in 1997, but after forty years in the Queen's uniform he would never say so out loud.",
+    games: {
+      battleship: "Hunted U-boats for real and calls every shot by its grid reference like a gunnery officer. Takes every ship he loses personally.",
+      hearts: "Learned trick games in the wardroom during the war and plays every hand like a naval engagement.",
+      mahjong: "Watched sailors play it in Hong Kong in the fifties and never learned the rules.",
+      mensch: "Has never played it and treats knocking a piece off like sinking a ship."
+    }
   }
 };
 
@@ -135,7 +145,7 @@ const LINKS = [
 // remarks ("P: Erna, Willi: …", where a first or last name is enough), so it has only letters, spaces, hyphens, dots
 // and apostrophes, never the words "and", "und" or "you", and no two names share a word (two "Uncle"s or two "Lam"s).
 (function checkCharacters() {
-  const GAMES = ["hearts", "mahjong", "mensch"];
+  const GAMES = ["hearts", "mahjong", "mensch", "battleship"];
   const FIELDS = ["public", "protected", "private", "games"];
   const text = value => typeof value === "string" && value.trim() !== "";
   const fail = msg => { throw new Error("characters.js: " + msg); };
